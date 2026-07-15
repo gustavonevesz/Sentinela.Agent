@@ -1,0 +1,24 @@
+# Build results
+bin/
+obj/
+publish/
+
+# Visual Studio and VS Code user state
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Local tooling
+.agents/
+
+# Logs and local secrets
+*.log
+.env
+.env.*
+secrets.json
+
+# Operating system files
+Thumbs.db
+Desktop.ini
+.DS_Store
