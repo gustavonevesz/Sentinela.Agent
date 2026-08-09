@@ -6,6 +6,12 @@ internal sealed class DeviceRegistry
     private readonly Dictionary<string, DeviceState> _devices =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly object _lock = new();
+    private readonly DeviceMetadataStore _metadataStore;
+
+    public DeviceRegistry(DeviceMetadataStore metadataStore)
+    {
+        _metadataStore = metadataStore;
+    }
 
     public void Receive(HeartbeatRequest heartbeat, DateTimeOffset receivedAt)
     {
@@ -13,9 +19,14 @@ internal sealed class DeviceRegistry
         {
             var isNew = !_devices.TryGetValue(heartbeat.MachineName, out var previous);
             var returnedOnline = previous is { IsOnline: false };
+            var metadata = _metadataStore.Get(heartbeat.MachineName);
 
             _devices[heartbeat.MachineName] = new DeviceState(
                 heartbeat.MachineName,
+                metadata.AssetTag,
+                metadata.DisplayName,
+                metadata.Department,
+                metadata.Floor,
                 previous?.WindowsVersion,
                 previous?.CurrentUser,
                 heartbeat.Ipv4,
@@ -44,9 +55,14 @@ internal sealed class DeviceRegistry
         lock (_lock)
         {
             _devices.TryGetValue(inventory.MachineName, out var previous);
+            var metadata = _metadataStore.Get(inventory.MachineName);
 
             _devices[inventory.MachineName] = new DeviceState(
                 inventory.MachineName,
+                metadata.AssetTag,
+                metadata.DisplayName,
+                metadata.Department,
+                metadata.Floor,
                 inventory.WindowsVersion,
                 inventory.CurrentUser,
                 inventory.Ipv4,
@@ -78,6 +94,37 @@ internal sealed class DeviceRegistry
         }
     }
 
+    public MetadataUpdateResult UpdateMetadata(
+        string machineName,
+        DeviceMetadataUpdateRequest request)
+    {
+        lock (_lock)
+        {
+            if (!_devices.TryGetValue(machineName, out var device))
+            {
+                return MetadataUpdateResult.NotFound(
+                    "O computador ainda nao foi registrado pelo Agent.");
+            }
+
+            var result = _metadataStore.Update(machineName, request);
+            if (result.Status != MetadataUpdateStatus.Success ||
+                result.Metadata is null)
+            {
+                return result;
+            }
+
+            _devices[machineName] = device with
+            {
+                AssetTag = result.Metadata.AssetTag,
+                DisplayName = result.Metadata.DisplayName,
+                Department = result.Metadata.Department,
+                Floor = result.Metadata.Floor
+            };
+
+            return result;
+        }
+    }
+
     public void MarkOfflineDevices(DateTimeOffset now)
     {
         lock (_lock)
@@ -100,6 +147,10 @@ internal sealed class DeviceRegistry
 
 internal sealed record DeviceState(
     string MachineName,
+    string AssetTag,
+    string DisplayName,
+    string Department,
+    string Floor,
     string? WindowsVersion,
     string? CurrentUser,
     string Ipv4,

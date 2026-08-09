@@ -8,6 +8,7 @@ $ErrorActionPreference = "Stop"
 
 $serviceName = "SentinelaMasterHealthServer"
 $installDirectory = Join-Path $env:ProgramFiles "Sentinela Master Health\Server"
+$dataDirectory = Join-Path $env:ProgramData "Sentinela Master Health\Server"
 $firewallRuleName = "Sentinela Master Health Server"
 $service = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
 
@@ -31,3 +32,4 @@ Get-NetFirewallRule `
 Write-Host ""
 Write-Host "Servico Sentinela Master Health Server removido."
 Write-Host "Os arquivos e a configuracao foram preservados em: $installDirectory"
+Write-Host "Os cadastros foram preservados em: $dataDirectory"

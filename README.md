@@ -77,6 +77,12 @@ A configuração persistente fica em
 `C:\Program Files\Sentinela Master Health\Server\sentinela-server-settings.json`.
 Variáveis de ambiente com os mesmos nomes continuam tendo prioridade.
 
+O cadastro administrativo dos dispositivos armazena Patrimônio, Nome, Setor e
+Andar em `C:\ProgramData\Sentinela Master Health\Server\device-metadata.json`.
+O Patrimônio é tratado como texto, preserva zeros à esquerda e deve ser único.
+O painel permite editar esses campos e combinar busca com filtros de estado,
+setor e andar sem reinstalar o Agent.
+
 ## Estado do projeto
 
 Esta versão é um protótipo funcional. O estado do servidor ainda é mantido somente em memória e a comunicação HTTP ainda não possui autenticação ou HTTPS. Não deve ser exposta diretamente à internet.
