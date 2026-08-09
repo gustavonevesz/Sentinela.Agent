@@ -9,7 +9,7 @@ internal sealed class ConsoleReporter
         lock (_consoleLock)
         {
             Console.WriteLine("============================================================");
-            Console.WriteLine(" SENTINELA AGENT - INFORMAÇÕES DO COMPUTADOR");
+            Console.WriteLine(" SENTINELA MASTER HEALTH AGENT - INFORMAÇÕES DO COMPUTADOR");
             Console.WriteLine("============================================================");
             Console.WriteLine($"Coletado em      : {snapshot.CollectedAt:dd/MM/yyyy HH:mm:ss zzz}");
             Console.WriteLine($"Nome da máquina  : {snapshot.MachineName}");
@@ -75,7 +75,7 @@ internal sealed class ConsoleReporter
     }
 
     public void ShowShutdown() =>
-        WriteLine($"[{DateTimeOffset.Now:HH:mm:ss}] Sentinela Agent encerrado corretamente.");
+        WriteLine($"[{DateTimeOffset.Now:HH:mm:ss}] Sentinela Master Health Agent encerrado corretamente.");
 
     private void WriteLine(string text)
     {

@@ -6,6 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Version>1.2.0</Version>
+    <Product>Sentinela Master Health</Product>
+    <AssemblyTitle>Sentinela Master Health Agent</AssemblyTitle>
+    <Description>Agent de monitoramento do Sentinela Master Health.</Description>
   </PropertyGroup>
 
   <ItemGroup>

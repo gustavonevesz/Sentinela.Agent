@@ -4,6 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <Product>Sentinela Master Health</Product>
+    <AssemblyTitle>Sentinela Master Health Server</AssemblyTitle>
+    <Description>Servidor central do Sentinela Master Health.</Description>
   </PropertyGroup>
 
 </Project>

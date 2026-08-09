@@ -1,11 +1,16 @@
-# Sentinela
+# Sentinela Master Health
 
-Protótipo de um sistema interno para monitoramento de computadores Windows.
+Protótipo de um sistema interno para monitoramento da saúde de computadores Windows.
+
+`Sentinela Master Health` é o nome do sistema completo. Os componentes técnicos
+mantêm nomes curtos e estáveis para facilitar desenvolvimento, instalação e suporte.
 
 ## Estrutura atual
 
-- `Sentinela.Agent`: coleta informações locais e envia um heartbeat HTTP a cada 10 segundos.
-- `Sentinela.Server`: recebe os heartbeats, lista os dispositivos conhecidos e identifica perda de comunicação após 30 segundos.
+- `Sentinela.Agent`: programa instalado nos computadores monitorados; coleta informações locais e envia um heartbeat HTTP a cada 10 segundos.
+- `Sentinela.Server`: servidor central; recebe os heartbeats, lista os dispositivos conhecidos e identifica perda de comunicação após 30 segundos.
+
+No Windows, o serviço do Agent é apresentado como `Sentinela Master Health Agent`.
 
 O Agent coleta nome da máquina, Windows, usuário atual, IPv4, memória e discos. No estágio atual, o heartbeat envia nome da máquina, horário da coleta, IPv4, disponibilidade da rede e versão do Agent.
 

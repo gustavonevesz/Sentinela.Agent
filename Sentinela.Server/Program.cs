@@ -110,7 +110,7 @@ app.MapPost("/downloads/agent", async (
 .RequireRateLimiting("agent-download");
 
 Console.WriteLine("============================================================");
-Console.WriteLine(" SENTINELA SERVER");
+Console.WriteLine(" SENTINELA MASTER HEALTH SERVER");
 Console.WriteLine("============================================================");
 Console.WriteLine($"Servidor escutando em {listenUrl}");
 Console.WriteLine("Aguardando heartbeats dos Agents...");
