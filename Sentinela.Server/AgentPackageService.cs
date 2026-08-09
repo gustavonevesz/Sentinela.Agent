@@ -21,6 +21,7 @@ internal sealed class AgentPackageService
         IConfiguration configuration)
     {
         ServerUrl = ResolveServerUrl(configuration);
+        UpdatesEnabled = ResolveUpdatesEnabled(configuration);
 
         var downloadsDirectory = Path.Combine(
             environment.ContentRootPath,
@@ -65,6 +66,7 @@ internal sealed class AgentPackageService
     }
 
     public bool IsAvailable { get; }
+    public bool UpdatesEnabled { get; }
     public string? AvailableVersion { get; }
     public string? Sha256 { get; }
     public long SizeBytes { get; }
@@ -169,5 +171,11 @@ internal sealed class AgentPackageService
         return int.TryParse(configuredValue, out var seconds)
             ? Math.Clamp(seconds, 0, 86400)
             : defaultDelaySeconds;
+    }
+
+    private static bool ResolveUpdatesEnabled(IConfiguration configuration)
+    {
+        var configuredValue = configuration["SENTINELA_AGENT_UPDATES_ENABLED"];
+        return !bool.TryParse(configuredValue, out var enabled) || enabled;
     }
 }

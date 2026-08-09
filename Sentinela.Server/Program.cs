@@ -78,9 +78,9 @@ app.MapGet("/api/devices", (DeviceRegistry registry) =>
 app.MapGet("/api/agent-release", (AgentPackageService package) =>
     Results.Ok(new
     {
-        package.IsAvailable,
+        IsAvailable = package.IsAvailable && package.UpdatesEnabled,
         Version = package.AvailableVersion,
-        DownloadUrl = package.IsAvailable
+        DownloadUrl = package.IsAvailable && package.UpdatesEnabled
             ? "/downloads/agent-update"
             : null,
         package.Sha256,
@@ -92,10 +92,12 @@ app.MapGet("/downloads/agent-update", (
     HttpRequest request,
     AgentPackageService package) =>
 {
-    if (!package.IsAvailable)
+    if (!package.IsAvailable || !package.UpdatesEnabled)
     {
         return Results.Problem(
-            "O Agent ainda não foi publicado no servidor.",
+            package.IsAvailable
+                ? "As atualizações automáticas estão pausadas."
+                : "O Agent ainda não foi publicado no servidor.",
             statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 
@@ -159,6 +161,7 @@ Console.WriteLine("Página: http://localhost:5080/download.html");
 Console.WriteLine($"Código: {app.Services.GetRequiredService<DownloadAccessService>().AccessCode}");
 Console.WriteLine($"Agent configurado para: {app.Services.GetRequiredService<AgentPackageService>().ServerUrl}");
 Console.WriteLine($"Versão disponível: {app.Services.GetRequiredService<AgentPackageService>().AvailableVersion ?? "indisponível"}");
+Console.WriteLine($"Atualizações automáticas: {(app.Services.GetRequiredService<AgentPackageService>().UpdatesEnabled ? "ativas" : "pausadas")}");
 Console.WriteLine();
 
 await app.RunAsync();

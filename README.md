@@ -22,6 +22,9 @@ baixa novas versões com distribuição escalonada, valida o hash SHA-256 e util
 um script separado para substituir o executável com possibilidade de rollback.
 Por padrão, os computadores distribuem o início dos downloads ao longo de uma
 hora, evitando que centenas de máquinas sobrecarreguem a rede ao mesmo tempo.
+O servidor também possui a chave operacional
+`SENTINELA_AGENT_UPDATES_ENABLED=false` para suspender imediatamente a oferta de
+atualizações sem interromper o painel ou o recebimento de heartbeats.
 
 O Agent coleta nome da máquina, Windows, usuário atual, IPv4, memória e discos. No estágio atual, o heartbeat envia nome da máquina, horário da coleta, IPv4, disponibilidade da rede e versão do Agent.
 
