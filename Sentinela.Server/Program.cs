@@ -29,6 +29,15 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
+    options.AddPolicy("agent-update", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
 });
 
 var app = builder.Build();
@@ -70,8 +79,38 @@ app.MapGet("/api/agent-release", (AgentPackageService package) =>
     Results.Ok(new
     {
         package.IsAvailable,
-        Version = package.AvailableVersion
+        Version = package.AvailableVersion,
+        DownloadUrl = package.IsAvailable
+            ? "/downloads/agent-update"
+            : null,
+        package.Sha256,
+        package.SizeBytes,
+        package.RolloutDelayMaxSeconds
     }));
+
+app.MapGet("/downloads/agent-update", (
+    HttpRequest request,
+    AgentPackageService package) =>
+{
+    if (!package.IsAvailable)
+    {
+        return Results.Problem(
+            "O Agent ainda não foi publicado no servidor.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
+    Console.WriteLine(
+        $"[{DateTimeOffset.Now:HH:mm:ss}] ATUALIZAÇÃO DO AGENT | " +
+        $"Origem: {request.HttpContext.Connection.RemoteIpAddress} | " +
+        $"Versão: {package.AvailableVersion}");
+
+    return Results.File(
+        package.ExecutablePath,
+        "application/octet-stream",
+        "Sentinela.Agent.exe",
+        enableRangeProcessing: true);
+})
+.RequireRateLimiting("agent-update");
 
 app.MapPost("/downloads/agent", async (
     HttpRequest request,

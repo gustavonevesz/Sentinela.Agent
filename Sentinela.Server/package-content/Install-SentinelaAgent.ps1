@@ -11,8 +11,10 @@ $displayName = "Sentinela Master Health Agent"
 $installDirectory = Join-Path $env:ProgramFiles "Sentinela Master Health\Agent"
 $sourceExecutable = Join-Path $PSScriptRoot "Sentinela.Agent.exe"
 $sourceSettings = Join-Path $PSScriptRoot "sentinela-server.txt"
+$sourceUpdater = Join-Path $PSScriptRoot "Update-SentinelaAgent.ps1"
 $targetExecutable = Join-Path $installDirectory "Sentinela.Agent.exe"
 $targetSettings = Join-Path $installDirectory "sentinela-server.txt"
+$targetUpdater = Join-Path $installDirectory "Update-SentinelaAgent.ps1"
 $scExecutable = Join-Path $env:SystemRoot "System32\sc.exe"
 
 function Invoke-ServiceController {
@@ -32,6 +34,10 @@ if (-not (Test-Path -LiteralPath $sourceSettings)) {
     throw "sentinela-server.txt nao foi encontrado ao lado do instalador."
 }
 
+if (-not (Test-Path -LiteralPath $sourceUpdater)) {
+    throw "Update-SentinelaAgent.ps1 nao foi encontrado ao lado do instalador."
+}
+
 $service = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
 if ($null -ne $service -and $service.Status -ne "Stopped") {
     Stop-Service -Name $serviceName -Force
@@ -46,6 +52,7 @@ if ($otherAgents.Count -gt 0) {
 New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
 Copy-Item -LiteralPath $sourceExecutable -Destination $targetExecutable -Force
 Copy-Item -LiteralPath $sourceSettings -Destination $targetSettings -Force
+Copy-Item -LiteralPath $sourceUpdater -Destination $targetUpdater -Force
 
 $quotedBinaryPath = '"' + $targetExecutable + '"'
 

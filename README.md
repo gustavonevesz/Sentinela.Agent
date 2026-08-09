@@ -17,6 +17,12 @@ remover o Agent como Serviço do Windows. Quando instalado, ele inicia
 automaticamente e registra logs diários em
 `C:\ProgramData\Sentinela Master Health\Logs`.
 
+A partir da versão 1.4.0, o Agent instalado como Serviço consulta atualizações,
+baixa novas versões com distribuição escalonada, valida o hash SHA-256 e utiliza
+um script separado para substituir o executável com possibilidade de rollback.
+Por padrão, os computadores distribuem o início dos downloads ao longo de uma
+hora, evitando que centenas de máquinas sobrecarreguem a rede ao mesmo tempo.
+
 O Agent coleta nome da máquina, Windows, usuário atual, IPv4, memória e discos. No estágio atual, o heartbeat envia nome da máquina, horário da coleta, IPv4, disponibilidade da rede e versão do Agent.
 
 ## Requisitos
