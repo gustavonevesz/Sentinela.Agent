@@ -9,4 +9,10 @@
     <Description>Servidor central do Sentinela Master Health.</Description>
   </PropertyGroup>
 
+  <ItemGroup>
+    <None Update="package-content\**\*"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

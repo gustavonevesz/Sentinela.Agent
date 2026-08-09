@@ -12,6 +12,11 @@ mantêm nomes curtos e estáveis para facilitar desenvolvimento, instalação e 
 
 No Windows, o serviço do Agent é apresentado como `Sentinela Master Health Agent`.
 
+O pacote distribuído pelo servidor contém scripts PowerShell para instalar ou
+remover o Agent como Serviço do Windows. Quando instalado, ele inicia
+automaticamente e registra logs diários em
+`C:\ProgramData\Sentinela Master Health\Logs`.
+
 O Agent coleta nome da máquina, Windows, usuário atual, IPv4, memória e discos. No estágio atual, o heartbeat envia nome da máquina, horário da coleta, IPv4, disponibilidade da rede e versão do Agent.
 
 ## Requisitos

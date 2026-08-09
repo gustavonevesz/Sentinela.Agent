@@ -1,0 +1,33 @@
+SENTINELA MASTER HEALTH AGENT 1.3.0
+====================================
+
+Antes de instalar:
+
+1. Extraia todos os arquivos do ZIP.
+2. Execute Sentinela.Agent.exe e confirme o envio de heartbeat.
+3. Encerre o Agent com Ctrl+C.
+
+Instalação como Serviço do Windows:
+
+1. Abra o Windows PowerShell como Administrador.
+2. Entre na pasta extraída.
+3. Execute:
+
+   powershell.exe -ExecutionPolicy Bypass -File .\Install-SentinelaAgent.ps1
+
+Verificação:
+
+   Get-Service SentinelaMasterHealthAgent
+
+O estado esperado é Running. O Agent funcionará sem terminal visível e será
+iniciado automaticamente pelo Windows.
+
+Logs:
+
+   C:\ProgramData\Sentinela Master Health\Logs
+
+Remoção do Serviço:
+
+   powershell.exe -ExecutionPolicy Bypass -File .\Uninstall-SentinelaAgent.ps1
+
+A remoção preserva os arquivos instalados e os logs para análise.

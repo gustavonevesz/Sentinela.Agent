@@ -7,6 +7,13 @@ namespace Sentinela.Server;
 
 internal sealed class AgentPackageService
 {
+    private static readonly string[] PackageContentFiles =
+    [
+        "Install-SentinelaAgent.ps1",
+        "Uninstall-SentinelaAgent.ps1",
+        "LEIA-ME.txt"
+    ];
+
     public AgentPackageService(
         IWebHostEnvironment environment,
         IConfiguration configuration)
@@ -19,6 +26,9 @@ internal sealed class AgentPackageService
         var executablePath = Path.Combine(
             downloadsDirectory,
             "Sentinela.Agent.exe");
+        var packageContentDirectory = Path.Combine(
+            environment.ContentRootPath,
+            "package-content");
 
         PackagePath = Path.Combine(
             downloadsDirectory,
@@ -35,7 +45,11 @@ internal sealed class AgentPackageService
             .Split('+', 2)[0];
 
         Directory.CreateDirectory(downloadsDirectory);
-        CreatePackage(executablePath, PackagePath, ServerUrl);
+        CreatePackage(
+            executablePath,
+            PackagePath,
+            ServerUrl,
+            packageContentDirectory);
         IsAvailable = true;
     }
 
@@ -47,7 +61,8 @@ internal sealed class AgentPackageService
     private static void CreatePackage(
         string executablePath,
         string packagePath,
-        Uri serverUrl)
+        Uri serverUrl,
+        string packageContentDirectory)
     {
         var temporaryPath = $"{packagePath}.tmp";
         File.Delete(temporaryPath);
@@ -62,8 +77,28 @@ internal sealed class AgentPackageService
                     CompressionLevel.NoCompression);
 
                 var settingsEntry = archive.CreateEntry("sentinela-server.txt");
-                using var writer = new StreamWriter(settingsEntry.Open());
-                writer.Write(serverUrl.ToString().TrimEnd('/'));
+                using (var writer = new StreamWriter(settingsEntry.Open()))
+                {
+                    writer.Write(serverUrl.ToString().TrimEnd('/'));
+                }
+
+                foreach (var fileName in PackageContentFiles)
+                {
+                    var sourcePath = Path.Combine(
+                        packageContentDirectory,
+                        fileName);
+
+                    if (!File.Exists(sourcePath))
+                    {
+                        throw new InvalidOperationException(
+                            $"Arquivo obrigatório do pacote não encontrado: {fileName}");
+                    }
+
+                    archive.CreateEntryFromFile(
+                        sourcePath,
+                        fileName,
+                        CompressionLevel.Optimal);
+                }
             }
 
             File.Move(temporaryPath, packagePath, overwrite: true);

@@ -8,11 +8,12 @@ var builder = Host.CreateApplicationBuilder(args);
 
 builder.Services.AddWindowsService(options =>
 {
-    options.ServiceName = "Sentinela Master Health Agent";
+    options.ServiceName = "SentinelaMasterHealthAgent";
 });
 
 builder.Services.AddSingleton(settings);
 builder.Services.AddSingleton<SystemInfoCollector>();
+builder.Services.AddSingleton<LocalLogWriter>();
 builder.Services.AddSingleton<ConsoleReporter>();
 builder.Services.AddSingleton(serviceProvider =>
     new HeartbeatClient(
