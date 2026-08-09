@@ -99,9 +99,12 @@ internal sealed class AgentUpdateClient : IDisposable
                 $"Tamanho da atualização inválido: {fileInfo.Length} bytes.");
         }
 
-        await using var hashStream = File.OpenRead(temporaryPath);
-        var actualHash = Convert.ToHexString(
-            await SHA256.HashDataAsync(hashStream, cancellationToken));
+        string actualHash;
+        await using (var hashStream = File.OpenRead(temporaryPath))
+        {
+            actualHash = Convert.ToHexString(
+                await SHA256.HashDataAsync(hashStream, cancellationToken));
+        }
 
         if (!actualHash.Equals(release.Sha256, StringComparison.OrdinalIgnoreCase))
         {
