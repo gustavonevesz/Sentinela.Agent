@@ -11,6 +11,9 @@ mantêm nomes curtos e estáveis para facilitar desenvolvimento, instalação e 
 - `Sentinela.Server`: servidor central; recebe os heartbeats, lista os dispositivos conhecidos e identifica perda de comunicação após 15 segundos.
 
 No Windows, o serviço do Agent é apresentado como `Sentinela Master Health Agent`.
+O servidor também pode ser instalado como o Serviço do Windows
+`Sentinela Master Health Server`, com inicialização automática atrasada e
+reinício automático em caso de falha.
 
 O pacote distribuído pelo servidor contém scripts PowerShell para instalar ou
 remover o Agent como Serviço do Windows. Quando instalado, ele inicia
@@ -54,6 +57,25 @@ Agent:
 $env:SENTINELA_SERVER_URL = "http://localhost:5080"
 dotnet run --project Sentinela.Agent.csproj
 ```
+
+## Server como Serviço do Windows
+
+O pacote publicado do Server inclui `Install-SentinelaServer.ps1` e
+`Uninstall-SentinelaServer.ps1`. O instalador deve ser executado no PowerShell
+como Administrador e recebe o endereço fixo que os Agents utilizarão:
+
+```powershell
+powershell.exe -ExecutionPolicy Bypass -File .\Install-SentinelaServer.ps1 `
+  -PublicUrl "http://192.168.0.10:5080"
+```
+
+Em um teste doméstico cuja rede Wi-Fi esteja classificada como Pública, use
+também `-AllowPublicNetwork`. Na empresa, prefira manter a liberação padrão
+somente para redes de Domínio e Privadas.
+
+A configuração persistente fica em
+`C:\Program Files\Sentinela Master Health\Server\sentinela-server-settings.json`.
+Variáveis de ambiente com os mesmos nomes continuam tendo prioridade.
 
 ## Estado do projeto
 
