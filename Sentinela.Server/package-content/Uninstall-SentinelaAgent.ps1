@@ -12,7 +12,7 @@ $logDirectory = Join-Path $env:ProgramData "Sentinela Master Health\Logs"
 $service = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
 
 if ($null -eq $service) {
-    Write-Host "O serviço Sentinela Master Health Agent não está instalado."
+    Write-Host "O servico Sentinela Master Health Agent nao esta instalado."
     exit 0
 }
 
@@ -23,10 +23,10 @@ if ($service.Status -ne "Stopped") {
 
 & (Join-Path $env:SystemRoot "System32\sc.exe") delete $serviceName | Out-Host
 if ($LASTEXITCODE -ne 0) {
-    throw "Não foi possível remover o serviço. Código: $LASTEXITCODE."
+    throw "Nao foi possivel remover o servico. Codigo: $LASTEXITCODE."
 }
 
 Write-Host ""
-Write-Host "Serviço Sentinela Master Health Agent removido."
+Write-Host "Servico Sentinela Master Health Agent removido."
 Write-Host "Os arquivos foram preservados em: $installDirectory"
 Write-Host "Os logs foram preservados em: $logDirectory"

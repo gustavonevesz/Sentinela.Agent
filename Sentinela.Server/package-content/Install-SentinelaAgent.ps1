@@ -20,16 +20,16 @@ function Invoke-ServiceController {
 
     & $scExecutable @Arguments | Out-Host
     if ($LASTEXITCODE -ne 0) {
-        throw "O comando sc.exe falhou com o código $LASTEXITCODE."
+        throw "O comando sc.exe falhou com o codigo $LASTEXITCODE."
     }
 }
 
 if (-not (Test-Path -LiteralPath $sourceExecutable)) {
-    throw "Sentinela.Agent.exe não foi encontrado ao lado do instalador."
+    throw "Sentinela.Agent.exe nao foi encontrado ao lado do instalador."
 }
 
 if (-not (Test-Path -LiteralPath $sourceSettings)) {
-    throw "sentinela-server.txt não foi encontrado ao lado do instalador."
+    throw "sentinela-server.txt nao foi encontrado ao lado do instalador."
 }
 
 $service = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
@@ -60,23 +60,28 @@ else {
     Invoke-ServiceController -Arguments @(
         "config",
         $serviceName,
-        "binPath= $quotedBinaryPath",
-        "DisplayName= $displayName")
+        "binPath=",
+        $quotedBinaryPath,
+        "DisplayName=",
+        $displayName)
 }
 
 Invoke-ServiceController -Arguments @(
     "config",
     $serviceName,
-    "start= delayed-auto")
+    "start=",
+    "delayed-auto")
 Invoke-ServiceController -Arguments @(
     "description",
     $serviceName,
-    "Monitora a saúde deste computador e envia heartbeats ao Sentinela Master Health Server.")
+    "Monitora a saude deste computador e envia heartbeats ao Sentinela Master Health Server.")
 Invoke-ServiceController -Arguments @(
     "failure",
     $serviceName,
-    "reset= 86400",
-    "actions= restart/5000/restart/15000/restart/60000")
+    "reset=",
+    "86400",
+    "actions=",
+    "restart/5000/restart/15000/restart/60000")
 Invoke-ServiceController -Arguments @(
     "failureflag",
     $serviceName,
@@ -89,6 +94,6 @@ Start-Service -Name $serviceName
 
 Write-Host ""
 Write-Host "Sentinela Master Health Agent instalado e iniciado com sucesso."
-Write-Host "Serviço: $serviceName"
+Write-Host "Servico: $serviceName"
 Write-Host "Arquivos: $installDirectory"
 Write-Host "Logs: $env:ProgramData\Sentinela Master Health\Logs"
