@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Diagnostics;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 
 namespace Sentinela.Server;
 
@@ -11,6 +12,7 @@ internal sealed class AgentPackageService
     [
         "Install-SentinelaAgent.ps1",
         "Uninstall-SentinelaAgent.ps1",
+        "Update-SentinelaAgent.ps1",
         "LEIA-ME.txt"
     ];
 
@@ -19,6 +21,7 @@ internal sealed class AgentPackageService
         IConfiguration configuration)
     {
         ServerUrl = ResolveServerUrl(configuration);
+        UpdatesEnabled = ResolveUpdatesEnabled(configuration);
 
         var downloadsDirectory = Path.Combine(
             environment.ContentRootPath,
@@ -26,6 +29,7 @@ internal sealed class AgentPackageService
         var executablePath = Path.Combine(
             downloadsDirectory,
             "Sentinela.Agent.exe");
+        ExecutablePath = executablePath;
         var packageContentDirectory = Path.Combine(
             environment.ContentRootPath,
             "package-content");
@@ -43,6 +47,14 @@ internal sealed class AgentPackageService
             .GetVersionInfo(executablePath)
             .ProductVersion?
             .Split('+', 2)[0];
+        SizeBytes = new FileInfo(executablePath).Length;
+        using (var executableStream = File.OpenRead(executablePath))
+        {
+            Sha256 = Convert.ToHexString(
+                SHA256.HashData(executableStream));
+        }
+
+        RolloutDelayMaxSeconds = ResolveRolloutDelay(configuration);
 
         Directory.CreateDirectory(downloadsDirectory);
         CreatePackage(
@@ -54,7 +66,12 @@ internal sealed class AgentPackageService
     }
 
     public bool IsAvailable { get; }
+    public bool UpdatesEnabled { get; }
     public string? AvailableVersion { get; }
+    public string? Sha256 { get; }
+    public long SizeBytes { get; }
+    public int RolloutDelayMaxSeconds { get; }
+    public string ExecutablePath { get; }
     public string PackagePath { get; }
     public Uri ServerUrl { get; }
 
@@ -144,5 +161,21 @@ internal sealed class AgentPackageService
         }
 
         return url;
+    }
+
+    private static int ResolveRolloutDelay(IConfiguration configuration)
+    {
+        const int defaultDelaySeconds = 3600;
+        var configuredValue = configuration["SENTINELA_UPDATE_ROLLOUT_SECONDS"];
+
+        return int.TryParse(configuredValue, out var seconds)
+            ? Math.Clamp(seconds, 0, 86400)
+            : defaultDelaySeconds;
+    }
+
+    private static bool ResolveUpdatesEnabled(IConfiguration configuration)
+    {
+        var configuredValue = configuration["SENTINELA_AGENT_UPDATES_ENABLED"];
+        return !bool.TryParse(configuredValue, out var enabled) || enabled;
     }
 }

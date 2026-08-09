@@ -29,6 +29,15 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
+    options.AddPolicy("agent-update", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
 });
 
 var app = builder.Build();
@@ -69,9 +78,41 @@ app.MapGet("/api/devices", (DeviceRegistry registry) =>
 app.MapGet("/api/agent-release", (AgentPackageService package) =>
     Results.Ok(new
     {
-        package.IsAvailable,
-        Version = package.AvailableVersion
+        IsAvailable = package.IsAvailable && package.UpdatesEnabled,
+        Version = package.AvailableVersion,
+        DownloadUrl = package.IsAvailable && package.UpdatesEnabled
+            ? "/downloads/agent-update"
+            : null,
+        package.Sha256,
+        package.SizeBytes,
+        package.RolloutDelayMaxSeconds
     }));
+
+app.MapGet("/downloads/agent-update", (
+    HttpRequest request,
+    AgentPackageService package) =>
+{
+    if (!package.IsAvailable || !package.UpdatesEnabled)
+    {
+        return Results.Problem(
+            package.IsAvailable
+                ? "As atualizações automáticas estão pausadas."
+                : "O Agent ainda não foi publicado no servidor.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
+    Console.WriteLine(
+        $"[{DateTimeOffset.Now:HH:mm:ss}] ATUALIZAÇÃO DO AGENT | " +
+        $"Origem: {request.HttpContext.Connection.RemoteIpAddress} | " +
+        $"Versão: {package.AvailableVersion}");
+
+    return Results.File(
+        package.ExecutablePath,
+        "application/octet-stream",
+        "Sentinela.Agent.exe",
+        enableRangeProcessing: true);
+})
+.RequireRateLimiting("agent-update");
 
 app.MapPost("/downloads/agent", async (
     HttpRequest request,
@@ -120,6 +161,7 @@ Console.WriteLine("Página: http://localhost:5080/download.html");
 Console.WriteLine($"Código: {app.Services.GetRequiredService<DownloadAccessService>().AccessCode}");
 Console.WriteLine($"Agent configurado para: {app.Services.GetRequiredService<AgentPackageService>().ServerUrl}");
 Console.WriteLine($"Versão disponível: {app.Services.GetRequiredService<AgentPackageService>().AvailableVersion ?? "indisponível"}");
+Console.WriteLine($"Atualizações automáticas: {(app.Services.GetRequiredService<AgentPackageService>().UpdatesEnabled ? "ativas" : "pausadas")}");
 Console.WriteLine();
 
 await app.RunAsync();

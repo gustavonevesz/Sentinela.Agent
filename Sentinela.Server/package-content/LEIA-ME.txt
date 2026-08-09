@@ -1,4 +1,4 @@
-SENTINELA MASTER HEALTH AGENT 1.3.1
+SENTINELA MASTER HEALTH AGENT 1.4.2
 ====================================
 
 Antes de instalar:
@@ -21,6 +21,12 @@ Verificação:
 
 O estado esperado é Running. O Agent funcionará sem terminal visível e será
 iniciado automaticamente pelo Windows.
+
+Atualizacoes futuras:
+
+O Agent consulta periodicamente o servidor, baixa somente versoes mais novas,
+valida o hash SHA-256 e atualiza o Servico automaticamente. Em caso de falha ao
+iniciar a nova versao, o atualizador tenta restaurar o executavel anterior.
 
 Logs:
 

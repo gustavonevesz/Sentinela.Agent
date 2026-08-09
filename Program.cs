@@ -18,8 +18,12 @@ builder.Services.AddSingleton<ConsoleReporter>();
 builder.Services.AddSingleton(serviceProvider =>
     new HeartbeatClient(
         serviceProvider.GetRequiredService<AgentSettings>().ServerUrl));
+builder.Services.AddSingleton(serviceProvider =>
+    new AgentUpdateClient(
+        serviceProvider.GetRequiredService<AgentSettings>().ServerUrl));
 builder.Services.AddSingleton<AgentRunner>();
 builder.Services.AddHostedService<AgentWorker>();
+builder.Services.AddHostedService<AgentUpdateWorker>();
 
 using var host = builder.Build();
 
