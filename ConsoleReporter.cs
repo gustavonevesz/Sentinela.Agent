@@ -1,40 +1,42 @@
 namespace Sentinela.Agent;
 
-internal sealed class ConsoleReporter
+internal sealed class ConsoleReporter(LocalLogWriter logWriter)
 {
-    private readonly object _consoleLock = new();
+    private readonly object _outputLock = new();
 
     public void ShowSnapshot(SystemSnapshot snapshot)
     {
-        lock (_consoleLock)
+        lock (_outputLock)
         {
-            Console.WriteLine("============================================================");
-            Console.WriteLine(" SENTINELA AGENT - INFORMAÇÕES DO COMPUTADOR");
-            Console.WriteLine("============================================================");
-            Console.WriteLine($"Coletado em      : {snapshot.CollectedAt:dd/MM/yyyy HH:mm:ss zzz}");
-            Console.WriteLine($"Nome da máquina  : {snapshot.MachineName}");
-            Console.WriteLine($"Windows          : {snapshot.WindowsVersion}");
-            Console.WriteLine($"Usuário atual    : {snapshot.CurrentUser}");
-            Console.WriteLine($"IPv4 principal   : {snapshot.PrimaryIpv4}");
-            Console.WriteLine($"Estado da rede   : {FormatNetworkState(snapshot.IsNetworkAvailable)}");
-            Console.WriteLine($"Memória RAM      : {FormatBytes(snapshot.TotalMemoryBytes)}");
-            Console.WriteLine();
-            Console.WriteLine("Discos:");
+            WriteLineUnsafe("============================================================");
+            WriteLineUnsafe(" SENTINELA MASTER HEALTH AGENT - INFORMAÇÕES DO COMPUTADOR");
+            WriteLineUnsafe("============================================================");
+            WriteLineUnsafe($"Coletado em      : {snapshot.CollectedAt:dd/MM/yyyy HH:mm:ss zzz}");
+            WriteLineUnsafe($"Nome da máquina  : {snapshot.MachineName}");
+            WriteLineUnsafe($"Windows          : {snapshot.WindowsVersion}");
+            WriteLineUnsafe($"Usuário atual    : {snapshot.CurrentUser}");
+            WriteLineUnsafe($"IPv4 principal   : {snapshot.PrimaryIpv4}");
+            WriteLineUnsafe($"Estado da rede   : {FormatNetworkState(snapshot.IsNetworkAvailable)}");
+            WriteLineUnsafe($"Memória RAM      : {FormatBytes(snapshot.TotalMemoryBytes)}");
+            WriteLineUnsafe(string.Empty);
+            WriteLineUnsafe("Discos:");
 
             if (snapshot.Disks.Count == 0)
             {
-                Console.WriteLine("  Nenhum disco disponível.");
+                WriteLineUnsafe("  Nenhum disco disponível.");
             }
 
             foreach (var disk in snapshot.Disks)
             {
-                Console.WriteLine($"  {disk.Name} ({disk.VolumeLabel})");
-                Console.WriteLine($"    Total: {FormatBytes((ulong)disk.TotalBytes),10} | Livre: {FormatBytes((ulong)disk.FreeBytes),10}");
+                WriteLineUnsafe($"  {disk.Name} ({disk.VolumeLabel})");
+                WriteLineUnsafe($"    Total: {FormatBytes((ulong)disk.TotalBytes),10} | Livre: {FormatBytes((ulong)disk.FreeBytes),10}");
             }
 
-            Console.WriteLine("============================================================");
-            Console.WriteLine("Pressione Ctrl+C para encerrar.");
-            Console.WriteLine();
+            WriteLineUnsafe("============================================================");
+            WriteLineUnsafe(Environment.UserInteractive
+                ? "Pressione Ctrl+C para encerrar."
+                : "Executando como Serviço do Windows.");
+            WriteLineUnsafe(string.Empty);
         }
     }
 
@@ -56,7 +58,7 @@ internal sealed class ConsoleReporter
         WriteLine($"[{DateTimeOffset.Now:HH:mm:ss}] ATENÇÃO: {description}.");
     }
 
-    public void ShowHeartbeatDelivery(HeartbeatDelivery delivery)
+    public void ShowHeartbeatDelivery(DeliveryResult delivery)
     {
         var message = delivery.WasDelivered
             ? "Heartbeat entregue ao servidor."
@@ -65,15 +67,34 @@ internal sealed class ConsoleReporter
         WriteLine($"[{DateTimeOffset.Now:HH:mm:ss}] {message}");
     }
 
+    public void ShowInventoryDelivery(DeliveryResult delivery)
+    {
+        var message = delivery.WasDelivered
+            ? "Inventário entregue ao servidor."
+            : $"Inventário pendente; nova tentativa em breve. ({delivery.Description})";
+
+        WriteLine($"[{DateTimeOffset.Now:HH:mm:ss}] {message}");
+    }
+
     public void ShowShutdown() =>
-        WriteLine($"[{DateTimeOffset.Now:HH:mm:ss}] Sentinela Agent encerrado corretamente.");
+        WriteLine($"[{DateTimeOffset.Now:HH:mm:ss}] Sentinela Master Health Agent encerrado corretamente.");
 
     private void WriteLine(string text)
     {
-        lock (_consoleLock)
+        lock (_outputLock)
+        {
+            WriteLineUnsafe(text);
+        }
+    }
+
+    private void WriteLineUnsafe(string text)
+    {
+        if (Environment.UserInteractive)
         {
             Console.WriteLine(text);
         }
+
+        logWriter.WriteLine(text);
     }
 
     private static string FormatNetworkState(bool isAvailable) =>

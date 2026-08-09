@@ -16,6 +16,18 @@ internal sealed class AgentRunner(
 
             reporter.ShowSnapshot(snapshot);
 
+            var inventoryDelivery = await heartbeatClient.SendInventoryAsync(
+                snapshot,
+                cancellationToken);
+            var inventoryWasDelivered = inventoryDelivery.WasDelivered;
+            reporter.ShowInventoryDelivery(inventoryDelivery);
+
+            reporter.ShowHeartbeat(snapshot);
+            var heartbeatDelivery = await heartbeatClient.SendHeartbeatAsync(
+                snapshot,
+                cancellationToken);
+            reporter.ShowHeartbeatDelivery(heartbeatDelivery);
+
             using var timer = new PeriodicTimer(HeartbeatInterval);
 
             while (await timer.WaitForNextTickAsync(cancellationToken))
@@ -28,10 +40,21 @@ internal sealed class AgentRunner(
                     previousNetworkState = snapshot.IsNetworkAvailable;
                 }
 
+                if (!inventoryWasDelivered)
+                {
+                    inventoryDelivery = await heartbeatClient.SendInventoryAsync(
+                        snapshot,
+                        cancellationToken);
+                    inventoryWasDelivered = inventoryDelivery.WasDelivered;
+                    reporter.ShowInventoryDelivery(inventoryDelivery);
+                }
+
                 reporter.ShowHeartbeat(snapshot);
 
-                var delivery = await heartbeatClient.SendAsync(snapshot, cancellationToken);
-                reporter.ShowHeartbeatDelivery(delivery);
+                heartbeatDelivery = await heartbeatClient.SendHeartbeatAsync(
+                    snapshot,
+                    cancellationToken);
+                reporter.ShowHeartbeatDelivery(heartbeatDelivery);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

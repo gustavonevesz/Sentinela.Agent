@@ -1,18 +1,26 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Sentinela.Agent;
 
-using var cancellationSource = new CancellationTokenSource();
+var settings = AgentSettings.Load(args);
 
-Console.CancelKeyPress += (_, eventArgs) =>
+var builder = Host.CreateApplicationBuilder(args);
+
+builder.Services.AddWindowsService(options =>
 {
-    eventArgs.Cancel = true;
-    cancellationSource.Cancel();
-};
+    options.ServiceName = "SentinelaMasterHealthAgent";
+});
 
-var runner = new AgentRunner(
-    new SystemInfoCollector(),
-    new ConsoleReporter(),
+builder.Services.AddSingleton(settings);
+builder.Services.AddSingleton<SystemInfoCollector>();
+builder.Services.AddSingleton<LocalLogWriter>();
+builder.Services.AddSingleton<ConsoleReporter>();
+builder.Services.AddSingleton(serviceProvider =>
     new HeartbeatClient(
-        Environment.GetEnvironmentVariable("SENTINELA_SERVER_URL")
-        ?? "http://192.168.0.4:5080"));
+        serviceProvider.GetRequiredService<AgentSettings>().ServerUrl));
+builder.Services.AddSingleton<AgentRunner>();
+builder.Services.AddHostedService<AgentWorker>();
 
-await runner.RunAsync(cancellationSource.Token);
+using var host = builder.Build();
+
+await host.RunAsync();

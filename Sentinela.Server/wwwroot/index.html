@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sentinela Master Health</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">MONITORAMENTO INTERNO</p>
+      <h1>Sentinela Master Health</h1>
+    </div>
+    <nav class="header-actions">
+      <a href="/download.html">Baixar Agent</a>
+      <div class="server-state"><span></span>Servidor online</div>
+    </nav>
+  </header>
+
+  <main>
+    <aside class="prototype-warning">
+      Protótipo local sem autenticação. Não utilizar em produção.
+    </aside>
+
+    <section class="summary" aria-label="Resumo dos computadores">
+      <article><strong id="total-count">0</strong><span>Total</span></article>
+      <article><strong id="online-count">0</strong><span>Online</span></article>
+      <article><strong id="offline-count">0</strong><span>Exigem atenção</span></article>
+      <article><strong id="update-count">0</strong><span>Desatualizados</span></article>
+    </section>
+
+    <section class="section-heading">
+      <div>
+        <p class="eyebrow">VISÃO ATUAL</p>
+        <h2>Computadores</h2>
+      </div>
+      <p id="last-update">Aguardando atualização...</p>
+    </section>
+
+    <section id="device-list" class="device-list" aria-live="polite"></section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

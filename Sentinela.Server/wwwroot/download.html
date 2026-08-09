@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baixar Agent · Sentinela Master Health</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">DISTRIBUIÇÃO AUTORIZADA</p>
+      <h1>Sentinela Master Health</h1>
+    </div>
+    <nav class="header-actions"><a href="/">Voltar ao painel</a></nav>
+  </header>
+
+  <main>
+    <section class="download-panel">
+      <p class="eyebrow">ACESSO TEMPORÁRIO</p>
+      <h2>Baixar pacote do Agent</h2>
+      <p class="download-description">
+        Informe o código exibido no console do servidor. O pacote será
+        configurado automaticamente para este servidor do Sentinela Master Health.
+      </p>
+      <form method="post" action="/downloads/agent">
+        <label for="accessCode">Código de acesso</label>
+        <input id="accessCode" name="accessCode" type="password"
+               minlength="8" autocomplete="one-time-code" required>
+        <button type="submit">Baixar Sentinela Agent</button>
+      </form>
+      <p class="download-note">
+        Protótipo para rede doméstica. A versão corporativa utilizará HTTPS,
+        contas individuais e auditoria.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

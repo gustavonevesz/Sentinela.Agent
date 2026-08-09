@@ -1,20 +1,43 @@
 using Sentinela.Server;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+var listenUrl = builder.Configuration["SENTINELA_LISTEN_URL"]
+    ?? "http://0.0.0.0:5080";
 
-builder.WebHost.UseUrls("http://0.0.0.0:5080");
+builder.Logging.ClearProviders();
+builder.Logging.AddSimpleConsole(options =>
+{
+    options.SingleLine = true;
+    options.TimestampFormat = "HH:mm:ss ";
+});
+
+builder.WebHost.UseUrls(listenUrl);
 builder.Services.AddSingleton<DeviceRegistry>();
+builder.Services.AddSingleton<DownloadAccessService>();
+builder.Services.AddSingleton<AgentPackageService>();
 builder.Services.AddHostedService<OfflineDeviceMonitor>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("agent-download", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
 
 var app = builder.Build();
 
-app.MapGet("/", () => Results.Ok(new
-{
-    service = "Sentinela.Server",
-    status = "Online"
-}));
+app.UseRateLimiter();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
-app.MapPost("/heartbeats", (
+app.MapPost("/api/heartbeats", (
     HeartbeatRequest heartbeat,
     DeviceRegistry registry) =>
 {
@@ -27,14 +50,76 @@ app.MapPost("/heartbeats", (
     return Results.NoContent();
 });
 
-app.MapGet("/devices", (DeviceRegistry registry) =>
+app.MapPost("/api/inventory", (
+    InventoryRequest inventory,
+    DeviceRegistry registry) =>
+{
+    if (string.IsNullOrWhiteSpace(inventory.MachineName))
+    {
+        return Results.BadRequest(new { error = "MachineName é obrigatório." });
+    }
+
+    registry.ReceiveInventory(inventory, DateTimeOffset.Now);
+    return Results.NoContent();
+});
+
+app.MapGet("/api/devices", (DeviceRegistry registry) =>
     Results.Ok(registry.GetAll()));
 
+app.MapGet("/api/agent-release", (AgentPackageService package) =>
+    Results.Ok(new
+    {
+        package.IsAvailable,
+        Version = package.AvailableVersion
+    }));
+
+app.MapPost("/downloads/agent", async (
+    HttpRequest request,
+    DownloadAccessService access,
+    AgentPackageService package,
+    CancellationToken cancellationToken) =>
+{
+    var form = await request.ReadFormAsync(cancellationToken);
+    var accessCode = form["accessCode"].ToString();
+
+    if (!access.IsValid(accessCode))
+    {
+        return Results.Content(
+            "Código de acesso inválido.",
+            "text/plain; charset=utf-8",
+            statusCode: StatusCodes.Status401Unauthorized);
+    }
+
+    if (!package.IsAvailable)
+    {
+        return Results.Problem(
+            "O Agent ainda não foi publicado no servidor.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
+    Console.WriteLine(
+        $"[{DateTimeOffset.Now:HH:mm:ss}] DOWNLOAD DO AGENT | " +
+        $"Origem: {request.HttpContext.Connection.RemoteIpAddress}");
+
+    return Results.File(
+        package.PackagePath,
+        "application/zip",
+        "Sentinela.Agent.zip",
+        enableRangeProcessing: true);
+})
+.RequireRateLimiting("agent-download");
+
 Console.WriteLine("============================================================");
-Console.WriteLine(" SENTINELA SERVER");
+Console.WriteLine(" SENTINELA MASTER HEALTH SERVER");
 Console.WriteLine("============================================================");
-Console.WriteLine("Servidor escutando em http://0.0.0.0:5080");
+Console.WriteLine($"Servidor escutando em {listenUrl}");
 Console.WriteLine("Aguardando heartbeats dos Agents...");
+Console.WriteLine();
+Console.WriteLine("DOWNLOAD TEMPORÁRIO DO AGENT");
+Console.WriteLine("Página: http://localhost:5080/download.html");
+Console.WriteLine($"Código: {app.Services.GetRequiredService<DownloadAccessService>().AccessCode}");
+Console.WriteLine($"Agent configurado para: {app.Services.GetRequiredService<AgentPackageService>().ServerUrl}");
+Console.WriteLine($"Versão disponível: {app.Services.GetRequiredService<AgentPackageService>().AvailableVersion ?? "indisponível"}");
 Console.WriteLine();
 
 await app.RunAsync();

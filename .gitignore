@@ -2,6 +2,7 @@
 bin/
 obj/
 publish/
+Sentinela.Server/downloads/
 
 # Visual Studio and VS Code user state
 .vs/
@@ -16,6 +17,7 @@ publish/
 *.log
 .env
 .env.*
+!.env.example
 secrets.json
 
 # Operating system files
