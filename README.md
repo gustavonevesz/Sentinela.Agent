@@ -7,8 +7,8 @@ mantêm nomes curtos e estáveis para facilitar desenvolvimento, instalação e 
 
 ## Estrutura atual
 
-- `Sentinela.Agent`: programa instalado nos computadores monitorados; coleta informações locais e envia um heartbeat HTTP a cada 10 segundos.
-- `Sentinela.Server`: servidor central; recebe os heartbeats, lista os dispositivos conhecidos e identifica perda de comunicação após 30 segundos.
+- `Sentinela.Agent`: programa instalado nos computadores monitorados; coleta informações locais e envia um heartbeat HTTP a cada 5 segundos.
+- `Sentinela.Server`: servidor central; recebe os heartbeats, lista os dispositivos conhecidos e identifica perda de comunicação após 15 segundos.
 
 No Windows, o serviço do Agent é apresentado como `Sentinela Master Health Agent`.
 

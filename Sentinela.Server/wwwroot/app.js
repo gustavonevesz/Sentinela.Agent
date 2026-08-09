@@ -116,4 +116,4 @@ async function refreshDevices() {
 }
 
 refreshDevices();
-setInterval(refreshDevices, 5000);
+setInterval(refreshDevices, 2000);
