@@ -1,4 +1,4 @@
-SENTINELA MASTER HEALTH AGENT 1.4.1
+SENTINELA MASTER HEALTH AGENT 1.4.2
 ====================================
 
 Antes de instalar:
