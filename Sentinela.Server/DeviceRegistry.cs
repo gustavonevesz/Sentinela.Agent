@@ -16,8 +16,12 @@ internal sealed class DeviceRegistry
 
             _devices[heartbeat.MachineName] = new DeviceState(
                 heartbeat.MachineName,
+                previous?.WindowsVersion,
+                previous?.CurrentUser,
                 heartbeat.Ipv4,
                 heartbeat.AgentVersion,
+                previous?.TotalMemoryBytes,
+                previous?.Disks ?? [],
                 heartbeat.CollectedAt,
                 receivedAt,
                 true);
@@ -32,6 +36,35 @@ internal sealed class DeviceRegistry
                 $"[{receivedAt:HH:mm:ss}] {eventDescription} | " +
                 $"{heartbeat.MachineName} | IP: {heartbeat.Ipv4} | " +
                 $"Agent: {heartbeat.AgentVersion}");
+        }
+    }
+
+    public void ReceiveInventory(InventoryRequest inventory, DateTimeOffset receivedAt)
+    {
+        lock (_lock)
+        {
+            _devices.TryGetValue(inventory.MachineName, out var previous);
+
+            _devices[inventory.MachineName] = new DeviceState(
+                inventory.MachineName,
+                inventory.WindowsVersion,
+                inventory.CurrentUser,
+                inventory.Ipv4,
+                inventory.AgentVersion,
+                inventory.TotalMemoryBytes,
+                inventory.Disks.Select(disk => new DiskState(
+                    disk.Name,
+                    disk.VolumeLabel,
+                    disk.TotalBytes,
+                    disk.FreeBytes)).ToArray(),
+                inventory.CollectedAt,
+                receivedAt,
+                true);
+
+            Console.WriteLine(
+                $"[{receivedAt:HH:mm:ss}] INVENTÁRIO RECEBIDO | " +
+                $"{inventory.MachineName} | RAM: {inventory.TotalMemoryBytes} bytes | " +
+                $"Discos: {inventory.Disks.Count}");
         }
     }
 
@@ -67,8 +100,18 @@ internal sealed class DeviceRegistry
 
 internal sealed record DeviceState(
     string MachineName,
+    string? WindowsVersion,
+    string? CurrentUser,
     string Ipv4,
     string AgentVersion,
+    ulong? TotalMemoryBytes,
+    IReadOnlyList<DiskState> Disks,
     DateTimeOffset CollectedAt,
     DateTimeOffset LastReceivedAt,
     bool IsOnline);
+
+internal sealed record DiskState(
+    string Name,
+    string VolumeLabel,
+    long TotalBytes,
+    long FreeBytes);

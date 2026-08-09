@@ -56,11 +56,20 @@ internal sealed class ConsoleReporter
         WriteLine($"[{DateTimeOffset.Now:HH:mm:ss}] ATENÇÃO: {description}.");
     }
 
-    public void ShowHeartbeatDelivery(HeartbeatDelivery delivery)
+    public void ShowHeartbeatDelivery(DeliveryResult delivery)
     {
         var message = delivery.WasDelivered
             ? "Heartbeat entregue ao servidor."
             : $"Servidor indisponível; nova tentativa no próximo heartbeat. ({delivery.Description})";
+
+        WriteLine($"[{DateTimeOffset.Now:HH:mm:ss}] {message}");
+    }
+
+    public void ShowInventoryDelivery(DeliveryResult delivery)
+    {
+        var message = delivery.WasDelivered
+            ? "Inventário entregue ao servidor."
+            : $"Inventário pendente; nova tentativa em breve. ({delivery.Description})";
 
         WriteLine($"[{DateTimeOffset.Now:HH:mm:ss}] {message}");
     }

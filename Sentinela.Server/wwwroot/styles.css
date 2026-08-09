@@ -1,0 +1,188 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, "Segoe UI", sans-serif;
+  background: #0b0e13;
+  color: #edf1f7;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 80% -20%, #173333 0, transparent 38%),
+    #0b0e13;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28px max(24px, calc((100vw - 1180px) / 2));
+  border-bottom: 1px solid #242a33;
+  background: rgba(11, 14, 19, .86);
+}
+
+h1, h2, p { margin: 0; }
+h1 { font-size: 30px; letter-spacing: -.04em; }
+h2 { font-size: 23px; }
+
+.eyebrow {
+  margin-bottom: 5px;
+  color: #7f8998;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .14em;
+}
+
+.server-state {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #aab3bf;
+  font-size: 14px;
+}
+
+.header-actions { display: flex; align-items: center; gap: 22px; }
+.header-actions a {
+  padding: 9px 13px;
+  border: 1px solid #303844;
+  border-radius: 8px;
+  color: #d6dde7;
+  font-size: 13px;
+  text-decoration: none;
+}
+.header-actions a:hover { border-color: #4c5a69; background: #171c24; }
+
+.server-state span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #37d68c;
+  box-shadow: 0 0 14px #37d68c;
+}
+
+main {
+  width: min(1180px, calc(100% - 48px));
+  margin: 34px auto 80px;
+}
+
+.prototype-warning {
+  margin-bottom: 20px;
+  padding: 11px 15px;
+  border: 1px solid #5f4c22;
+  border-radius: 9px;
+  background: #2a2416;
+  color: #e8c86a;
+  font-size: 13px;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.summary article {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  border: 1px solid #242a33;
+  border-radius: 12px;
+  background: #12161d;
+}
+
+.summary strong { font-size: 31px; }
+.summary span { color: #87919f; font-size: 13px; }
+
+.section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin: 38px 0 15px;
+}
+
+#last-update { color: #727d8d; font-size: 12px; }
+.device-list { display: grid; gap: 12px; }
+
+.device-card {
+  display: grid;
+  grid-template-columns: 12px 1.2fr 1fr 1fr 1.2fr;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  border: 1px solid #242a33;
+  border-radius: 12px;
+  background: #12161d;
+}
+
+.status-line {
+  width: 4px;
+  height: 42px;
+  border-radius: 8px;
+  background: #37d68c;
+}
+
+.device-card.offline { border-color: #5b292c; background: #1c1417; }
+.device-card.offline .status-line { background: #f05b63; box-shadow: 0 0 15px #7a252c; }
+.device-name { font-size: 16px; font-weight: 700; }
+.agent-version { margin-top: 7px; color: #788392; font-size: 11px; }
+.version-badge {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: #173327;
+  color: #58d99c;
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.outdated-badge { background: #392f17; color: #eac85f; }
+.label { display: block; margin-bottom: 4px; color: #6f7a89; font-size: 10px; letter-spacing: .08em; }
+.value { color: #cdd4de; font-size: 13px; }
+.status-text { color: #45df99; font-weight: 700; }
+.offline .status-text { color: #ff747b; }
+.empty { padding: 42px; border: 1px dashed #303743; border-radius: 12px; color: #7c8796; text-align: center; }
+
+.download-panel {
+  width: min(520px, 100%);
+  margin: 70px auto;
+  padding: 30px;
+  border: 1px solid #29313b;
+  border-radius: 14px;
+  background: #12161d;
+}
+.download-description { margin: 14px 0 24px; color: #929caa; line-height: 1.6; }
+.download-panel form { display: grid; gap: 10px; }
+.download-panel label { color: #aeb7c3; font-size: 13px; }
+.download-panel input {
+  width: 100%;
+  padding: 12px 13px;
+  border: 1px solid #343d49;
+  border-radius: 8px;
+  outline: none;
+  background: #0d1117;
+  color: #edf1f7;
+  font: inherit;
+}
+.download-panel input:focus { border-color: #3e9c76; }
+.download-panel button {
+  margin-top: 5px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #37b97e;
+  color: #07140e;
+  font-weight: 800;
+  cursor: pointer;
+}
+.download-panel button:hover { background: #45d390; }
+.download-note { margin-top: 20px; color: #697484; font-size: 12px; line-height: 1.5; }
+
+@media (max-width: 800px) {
+  .summary { grid-template-columns: 1fr; }
+  .device-card { grid-template-columns: 8px 1fr; }
+  .device-card > div:not(.status-line) { grid-column: 2; }
+}
