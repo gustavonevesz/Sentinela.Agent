@@ -5,7 +5,7 @@ internal sealed class AgentRunner(
     ConsoleReporter reporter,
     HeartbeatClient heartbeatClient)
 {
-    private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(5);
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {

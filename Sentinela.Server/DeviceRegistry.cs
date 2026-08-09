@@ -2,7 +2,7 @@ namespace Sentinela.Server;
 
 internal sealed class DeviceRegistry
 {
-    private static readonly TimeSpan OfflineTolerance = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan OfflineTolerance = TimeSpan.FromSeconds(15);
     private readonly Dictionary<string, DeviceState> _devices =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly object _lock = new();
