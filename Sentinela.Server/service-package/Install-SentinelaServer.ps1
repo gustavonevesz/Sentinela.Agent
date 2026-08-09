@@ -10,7 +10,9 @@ param(
     [ValidateRange(0, 86400)]
     [int]$UpdateRolloutSeconds = 3600,
 
-    [switch]$PauseAgentUpdates
+    [switch]$PauseAgentUpdates,
+
+    [switch]$AllowPublicNetwork
 )
 
 Set-StrictMode -Version Latest
@@ -45,6 +47,31 @@ function New-DownloadCode {
     }
 
     return -join ($bytes | ForEach-Object { $_.ToString("X2") })
+}
+
+function Wait-ForPanel {
+    param([string]$Url)
+
+    for ($attempt = 1; $attempt -le 15; $attempt++) {
+        try {
+            $response = Invoke-WebRequest `
+                -UseBasicParsing `
+                -Uri $Url `
+                -TimeoutSec 5
+            if ($response.StatusCode -eq 200) {
+                return
+            }
+        }
+        catch {
+            if ($attempt -eq 15) {
+                throw
+            }
+        }
+
+        Start-Sleep -Seconds 2
+    }
+
+    throw "O Servico iniciou, mas o painel nao respondeu com HTTP 200."
 }
 
 if (-not (Test-Path -LiteralPath $sourceExecutable)) {
@@ -147,6 +174,13 @@ if ($null -ne $existingRule) {
     $existingRule | Remove-NetFirewallRule
 }
 
+$firewallProfiles = if ($AllowPublicNetwork.IsPresent) {
+    "Any"
+}
+else {
+    "Domain,Private"
+}
+
 New-NetFirewallRule `
     -DisplayName $firewallRuleName `
     -Direction Inbound `
@@ -154,7 +188,7 @@ New-NetFirewallRule `
     -Program $targetExecutable `
     -Protocol TCP `
     -LocalPort $publicUri.Port `
-    -Profile Domain,Private | Out-Null
+    -Profile $firewallProfiles | Out-Null
 
 Start-Service -Name $serviceName
 (Get-Service -Name $serviceName).WaitForStatus(
@@ -162,10 +196,7 @@ Start-Service -Name $serviceName
     [TimeSpan]::FromSeconds(30))
 
 $localUrl = "http://127.0.0.1:$($publicUri.Port)/"
-$response = Invoke-WebRequest -UseBasicParsing -Uri $localUrl -TimeoutSec 20
-if ($response.StatusCode -ne 200) {
-    throw "O Servico iniciou, mas o painel respondeu com HTTP $($response.StatusCode)."
-}
+Wait-ForPanel -Url $localUrl
 
 Write-Host ""
 Write-Host "Sentinela Master Health Server instalado e iniciado com sucesso."
@@ -173,5 +204,6 @@ Write-Host "Servico: $serviceName"
 Write-Host "Painel local: $localUrl"
 Write-Host "Painel na rede: $($publicUri.AbsoluteUri.TrimEnd('/'))/"
 Write-Host "Codigo temporario de download: $DownloadCode"
+Write-Host "Perfis do Firewall: $firewallProfiles"
 Write-Host "Arquivos e configuracao: $installDirectory"
 Write-Host "Logs do Servico: Visualizador de Eventos do Windows"

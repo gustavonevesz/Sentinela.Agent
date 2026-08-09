@@ -69,6 +69,10 @@ powershell.exe -ExecutionPolicy Bypass -File .\Install-SentinelaServer.ps1 `
   -PublicUrl "http://192.168.0.10:5080"
 ```
 
+Em um teste doméstico cuja rede Wi-Fi esteja classificada como Pública, use
+também `-AllowPublicNetwork`. Na empresa, prefira manter a liberação padrão
+somente para redes de Domínio e Privadas.
+
 A configuração persistente fica em
 `C:\Program Files\Sentinela Master Health\Server\sentinela-server-settings.json`.
 Variáveis de ambiente com os mesmos nomes continuam tendo prioridade.
