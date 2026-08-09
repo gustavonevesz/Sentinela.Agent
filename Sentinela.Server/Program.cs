@@ -1,7 +1,24 @@
 using Sentinela.Server;
 using System.Threading.RateLimiting;
+using Microsoft.Extensions.Hosting.WindowsServices;
 
-var builder = WebApplication.CreateBuilder(args);
+var isWindowsService = OperatingSystem.IsWindows() &&
+    WindowsServiceHelpers.IsWindowsService();
+var builder = isWindowsService
+    ? WebApplication.CreateBuilder(new WebApplicationOptions
+    {
+        Args = args,
+        ContentRootPath = AppContext.BaseDirectory
+    })
+    : WebApplication.CreateBuilder(args);
+var persistentSettingsPath = Path.Combine(
+    AppContext.BaseDirectory,
+    "sentinela-server-settings.json");
+
+builder.Configuration
+    .AddJsonFile(persistentSettingsPath, optional: true, reloadOnChange: false)
+    .AddEnvironmentVariables();
+
 var listenUrl = builder.Configuration["SENTINELA_LISTEN_URL"]
     ?? "http://0.0.0.0:5080";
 
@@ -13,6 +30,10 @@ builder.Logging.AddSimpleConsole(options =>
 });
 
 builder.WebHost.UseUrls(listenUrl);
+builder.Services.AddWindowsService(options =>
+{
+    options.ServiceName = "SentinelaMasterHealthServer";
+});
 builder.Services.AddSingleton<DeviceRegistry>();
 builder.Services.AddSingleton<DownloadAccessService>();
 builder.Services.AddSingleton<AgentPackageService>();
