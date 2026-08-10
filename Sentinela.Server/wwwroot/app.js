@@ -4,6 +4,24 @@ const onlineCount = document.querySelector("#online-count");
 const offlineCount = document.querySelector("#offline-count");
 const updateCount = document.querySelector("#update-count");
 const lastUpdate = document.querySelector("#last-update");
+const filteredCount = document.querySelector("#filtered-count");
+const searchFilter = document.querySelector("#search-filter");
+const statusFilter = document.querySelector("#status-filter");
+const departmentFilter = document.querySelector("#department-filter");
+const floorFilter = document.querySelector("#floor-filter");
+const clearFilters = document.querySelector("#clear-filters");
+const metadataDialog = document.querySelector("#metadata-dialog");
+const metadataForm = document.querySelector("#metadata-form");
+const metadataMachine = document.querySelector("#metadata-machine");
+const metadataAssetTag = document.querySelector("#metadata-asset-tag");
+const metadataDisplayName = document.querySelector("#metadata-display-name");
+const metadataDepartment = document.querySelector("#metadata-department");
+const metadataFloor = document.querySelector("#metadata-floor");
+const metadataError = document.querySelector("#metadata-error");
+
+let devices = [];
+let latestVersion = null;
+let editingMachineName = null;
 
 function escapeHtml(value) {
   return String(value ?? "—")
@@ -12,6 +30,14 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+function normalize(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR")
+    .trim();
 }
 
 function formatBytes(bytes) {
@@ -43,29 +69,41 @@ function compareVersions(left, right) {
   return 0;
 }
 
-function isOutdated(device, latestVersion) {
+function isOutdated(device) {
   return Boolean(latestVersion) &&
     compareVersions(device.agentVersion, latestVersion) < 0;
 }
 
-function renderDevice(device, latestVersion) {
+function locationText(device) {
+  return [device.department, device.floor].filter(Boolean).join(" · ") || "Não informado";
+}
+
+function renderDevice(device) {
   const disks = device.disks?.length
     ? device.disks.map(disk => `${escapeHtml(disk.name)} ${formatBytes(disk.freeBytes)} livres`).join(" · ")
     : "Inventário pendente";
-
-  const outdated = isOutdated(device, latestVersion);
+  const outdated = isOutdated(device);
   const versionState = outdated
     ? '<span class="version-badge outdated-badge">Atualização disponível</span>'
     : '<span class="version-badge">Atualizado</span>';
+  const assetTag = device.assetTag
+    ? escapeHtml(device.assetTag)
+    : '<span class="missing-value">Patrimônio não informado</span>';
+  const displayName = device.displayName || device.machineName;
 
   return `
     <article class="device-card ${device.isOnline ? "" : "offline"} ${outdated ? "outdated" : ""}">
       <div class="status-line"></div>
       <div>
-        <span class="label">COMPUTADOR</span>
-        <div class="device-name">${escapeHtml(device.machineName)}</div>
-        <div class="value">${escapeHtml(device.currentUser)}</div>
+        <span class="label">PATRIMÔNIO</span>
+        <div class="asset-tag">${assetTag}</div>
+        <div class="device-name">${escapeHtml(displayName)}</div>
+        <div class="machine-name">${escapeHtml(device.machineName)}</div>
         <div class="agent-version">Agent ${escapeHtml(device.agentVersion)} ${versionState}</div>
+      </div>
+      <div>
+        <span class="label">LOCALIZAÇÃO</span>
+        <div class="value">${escapeHtml(locationText(device))}</div>
       </div>
       <div>
         <span class="label">STATUS</span>
@@ -82,7 +120,100 @@ function renderDevice(device, latestVersion) {
         <div class="value">${escapeHtml(device.windowsVersion)}</div>
         <div class="value">${disks}</div>
       </div>
+      <button class="edit-device" type="button" data-machine="${encodeURIComponent(device.machineName)}">Editar</button>
     </article>`;
+}
+
+function updateSelectOptions(select, values, emptyLabel) {
+  const selected = select.value;
+  const uniqueValues = [...new Set(values.filter(Boolean))]
+    .sort((left, right) => left.localeCompare(right, "pt-BR"));
+
+  select.innerHTML = `<option value="">${emptyLabel}</option>` +
+    uniqueValues.map(value =>
+      `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
+
+  if (uniqueValues.includes(selected)) select.value = selected;
+}
+
+function filteredDevices() {
+  const search = normalize(searchFilter.value);
+  const status = statusFilter.value;
+  const department = departmentFilter.value;
+  const floor = floorFilter.value;
+
+  return devices.filter(device => {
+    const matchesSearch = !search || [
+      device.assetTag,
+      device.displayName,
+      device.machineName,
+      device.department,
+      device.floor
+    ].some(value => normalize(value).includes(search));
+    const matchesStatus = status === "all" ||
+      (status === "online" && device.isOnline) ||
+      (status === "offline" && !device.isOnline);
+    const matchesDepartment = !department || device.department === department;
+    const matchesFloor = !floor || device.floor === floor;
+
+    return matchesSearch && matchesStatus && matchesDepartment && matchesFloor;
+  });
+}
+
+function renderFilteredDevices() {
+  const visibleDevices = filteredDevices();
+  filteredCount.textContent = `${visibleDevices.length} ${visibleDevices.length === 1 ? "computador exibido" : "computadores exibidos"}`;
+  deviceList.innerHTML = visibleDevices.length
+    ? visibleDevices.map(renderDevice).join("")
+    : '<div class="empty">Nenhum computador corresponde aos filtros.</div>';
+}
+
+function openMetadataDialog(machineName) {
+  const device = devices.find(item => item.machineName === machineName);
+  if (!device) return;
+
+  editingMachineName = machineName;
+  metadataMachine.textContent = machineName;
+  metadataAssetTag.value = device.assetTag ?? "";
+  metadataDisplayName.value = device.displayName ?? "";
+  metadataDepartment.value = device.department ?? "";
+  metadataFloor.value = device.floor ?? "";
+  metadataError.textContent = "";
+  metadataDialog.showModal();
+  metadataAssetTag.focus();
+}
+
+async function saveMetadata(event) {
+  event.preventDefault();
+  if (!editingMachineName) return;
+
+  metadataError.textContent = "";
+  try {
+    const response = await fetch(
+      `/api/devices/${encodeURIComponent(editingMachineName)}/metadata`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          assetTag: metadataAssetTag.value,
+          displayName: metadataDisplayName.value,
+          department: metadataDepartment.value,
+          floor: metadataFloor.value
+        })
+      });
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      metadataError.textContent = result.error ?? "Não foi possível salvar o cadastro.";
+      return;
+    }
+
+    metadataDialog.close();
+    editingMachineName = null;
+    await refreshDevices();
+  } catch {
+    metadataError.textContent = "O servidor ficou indisponível. Tente novamente.";
+  }
 }
 
 async function refreshDevices() {
@@ -95,25 +226,51 @@ async function refreshDevices() {
       throw new Error("Falha ao consultar o servidor.");
     }
 
-    const devices = await devicesResponse.json();
+    devices = await devicesResponse.json();
     const release = await releaseResponse.json();
+    latestVersion = release.version;
     const online = devices.filter(device => device.isOnline).length;
-    const outdated = devices.filter(device =>
-      isOutdated(device, release.version)).length;
+    const outdated = devices.filter(isOutdated).length;
 
     totalCount.textContent = devices.length;
     onlineCount.textContent = online;
     offlineCount.textContent = devices.length - online;
     updateCount.textContent = outdated;
-    deviceList.innerHTML = devices.length
-      ? devices.map(device => renderDevice(device, release.version)).join("")
-      : '<div class="empty">Nenhum Agent enviou informações ainda.</div>';
+    updateSelectOptions(
+      departmentFilter,
+      devices.map(device => device.department),
+      "Todos os setores");
+    updateSelectOptions(
+      floorFilter,
+      devices.map(device => device.floor),
+      "Todos os andares");
+    renderFilteredDevices();
     lastUpdate.textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR")}`;
   } catch (error) {
     deviceList.innerHTML = '<div class="empty">Não foi possível consultar o servidor.</div>';
     lastUpdate.textContent = "Servidor indisponível";
   }
 }
+
+[searchFilter, statusFilter, departmentFilter, floorFilter]
+  .forEach(control => control.addEventListener("input", renderFilteredDevices));
+
+clearFilters.addEventListener("click", () => {
+  searchFilter.value = "";
+  statusFilter.value = "all";
+  departmentFilter.value = "";
+  floorFilter.value = "";
+  renderFilteredDevices();
+});
+
+deviceList.addEventListener("click", event => {
+  const button = event.target.closest(".edit-device");
+  if (button) openMetadataDialog(decodeURIComponent(button.dataset.machine));
+});
+
+metadataForm.addEventListener("submit", saveMetadata);
+document.querySelector("#close-dialog").addEventListener("click", () => metadataDialog.close());
+document.querySelector("#cancel-metadata").addEventListener("click", () => metadataDialog.close());
 
 refreshDevices();
 setInterval(refreshDevices, 2000);

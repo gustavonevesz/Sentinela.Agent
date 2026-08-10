@@ -38,8 +38,73 @@
       <p id="last-update">Aguardando atualização...</p>
     </section>
 
+    <section class="filters" aria-label="Filtros dos computadores">
+      <label class="search-field">
+        <span>Buscar</span>
+        <input id="search-filter" type="search" placeholder="Patrimônio, nome ou computador">
+      </label>
+      <label>
+        <span>Estado</span>
+        <select id="status-filter">
+          <option value="all">Todos</option>
+          <option value="online">Online</option>
+          <option value="offline">Offline</option>
+        </select>
+      </label>
+      <label>
+        <span>Setor</span>
+        <select id="department-filter">
+          <option value="">Todos os setores</option>
+        </select>
+      </label>
+      <label>
+        <span>Andar</span>
+        <select id="floor-filter">
+          <option value="">Todos os andares</option>
+        </select>
+      </label>
+      <button id="clear-filters" type="button">Limpar</button>
+      <div id="filtered-count" class="filtered-count">0 computadores exibidos</div>
+    </section>
+
     <section id="device-list" class="device-list" aria-live="polite"></section>
   </main>
+
+  <dialog id="metadata-dialog">
+    <form id="metadata-form" method="dialog">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">CADASTRO ADMINISTRATIVO</p>
+          <h2>Identificar computador</h2>
+        </div>
+        <button id="close-dialog" class="icon-button" type="button" aria-label="Fechar">&times;</button>
+      </div>
+      <p id="metadata-machine" class="metadata-machine"></p>
+      <div class="form-grid">
+        <label>
+          <span>Patrimônio *</span>
+          <input id="metadata-asset-tag" maxlength="40" required placeholder="00000543">
+        </label>
+        <label>
+          <span>Nome</span>
+          <input id="metadata-display-name" maxlength="100" placeholder="Adriana ou Atendimento 12">
+        </label>
+        <label>
+          <span>Setor</span>
+          <input id="metadata-department" maxlength="100" placeholder="Guias">
+        </label>
+        <label>
+          <span>Andar</span>
+          <input id="metadata-floor" maxlength="50" placeholder="3º andar">
+        </label>
+      </div>
+      <p id="metadata-error" class="form-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="cancel-metadata" class="secondary-button" type="button">Cancelar</button>
+        <button class="primary-button" type="submit">Salvar cadastro</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="/app.js"></script>
 </body>

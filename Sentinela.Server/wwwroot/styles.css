@@ -104,11 +104,46 @@ main {
 }
 
 #last-update { color: #727d8d; font-size: 12px; }
+.filters {
+  display: grid;
+  grid-template-columns: minmax(230px, 1.5fr) repeat(3, minmax(140px, .8fr)) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #242a33;
+  border-radius: 12px;
+  background: #10141a;
+}
+.filters label { display: grid; gap: 6px; color: #7f8998; font-size: 11px; font-weight: 700; }
+.filters input, .filters select, .form-grid input {
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid #303844;
+  border-radius: 8px;
+  outline: none;
+  background: #0b0f14;
+  color: #edf1f7;
+  font: inherit;
+}
+.filters input:focus, .filters select:focus, .form-grid input:focus { border-color: #3e9c76; }
+#clear-filters, .edit-device, .secondary-button, .primary-button, .icon-button {
+  border: 1px solid #303844;
+  border-radius: 8px;
+  background: #171c24;
+  color: #dbe2eb;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#clear-filters { padding: 10px 13px; }
+#clear-filters:hover, .edit-device:hover, .secondary-button:hover { border-color: #4a5868; background: #1e252f; }
+.filtered-count { grid-column: 1 / -1; color: #697484; font-size: 11px; }
 .device-list { display: grid; gap: 12px; }
 
 .device-card {
   display: grid;
-  grid-template-columns: 12px 1.2fr 1fr 1fr 1.2fr;
+  grid-template-columns: 12px 1.35fr .9fr .8fr 1fr 1.2fr auto;
   align-items: center;
   gap: 18px;
   padding: 18px 20px;
@@ -127,6 +162,9 @@ main {
 .device-card.offline { border-color: #5b292c; background: #1c1417; }
 .device-card.offline .status-line { background: #f05b63; box-shadow: 0 0 15px #7a252c; }
 .device-name { font-size: 16px; font-weight: 700; }
+.asset-tag { margin-bottom: 4px; color: #e9edf3; font-size: 14px; font-weight: 800; }
+.machine-name { margin-top: 2px; color: #788392; font-size: 11px; }
+.missing-value { color: #e8c86a; font-size: 11px; font-weight: 700; }
 .agent-version { margin-top: 7px; color: #788392; font-size: 11px; }
 .version-badge {
   display: inline-block;
@@ -145,6 +183,29 @@ main {
 .status-text { color: #45df99; font-weight: 700; }
 .offline .status-text { color: #ff747b; }
 .empty { padding: 42px; border: 1px dashed #303743; border-radius: 12px; color: #7c8796; text-align: center; }
+.edit-device { padding: 8px 11px; font-size: 12px; }
+
+dialog {
+  width: min(620px, calc(100% - 32px));
+  padding: 0;
+  border: 1px solid #303844;
+  border-radius: 14px;
+  background: #12161d;
+  color: #edf1f7;
+  box-shadow: 0 24px 90px rgba(0, 0, 0, .65);
+}
+dialog::backdrop { background: rgba(3, 5, 8, .78); backdrop-filter: blur(3px); }
+#metadata-form { padding: 24px; }
+.dialog-heading { display: flex; align-items: start; justify-content: space-between; }
+.icon-button { width: 34px; height: 34px; padding: 0; font-size: 22px; }
+.metadata-machine { margin: 10px 0 22px; color: #7f8998; font-family: Consolas, monospace; font-size: 12px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-grid label { display: grid; gap: 7px; color: #aab3bf; font-size: 12px; }
+.form-error { min-height: 20px; margin-top: 14px; color: #ff747b; font-size: 12px; }
+.dialog-actions { display: flex; justify-content: end; gap: 10px; margin-top: 8px; }
+.dialog-actions button { padding: 10px 14px; }
+.primary-button { border-color: #37b97e; background: #37b97e; color: #07140e; }
+.primary-button:hover { background: #45d390; }
 
 .download-panel {
   width: min(520px, 100%);
@@ -183,6 +244,9 @@ main {
 
 @media (max-width: 800px) {
   .summary { grid-template-columns: 1fr; }
+  .filters { grid-template-columns: 1fr; }
   .device-card { grid-template-columns: 8px 1fr; }
   .device-card > div:not(.status-line) { grid-column: 2; }
+  .device-card .edit-device { grid-column: 2; justify-self: start; }
+  .form-grid { grid-template-columns: 1fr; }
 }

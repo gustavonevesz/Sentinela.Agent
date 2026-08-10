@@ -21,6 +21,7 @@ $ErrorActionPreference = "Stop"
 $serviceName = "SentinelaMasterHealthServer"
 $displayName = "Sentinela Master Health Server"
 $installDirectory = Join-Path $env:ProgramFiles "Sentinela Master Health\Server"
+$dataDirectory = Join-Path $env:ProgramData "Sentinela Master Health\Server"
 $sourceExecutable = Join-Path $PSScriptRoot "Sentinela.Server.exe"
 $targetExecutable = Join-Path $installDirectory "Sentinela.Server.exe"
 $settingsPath = Join-Path $installDirectory "sentinela-server-settings.json"
@@ -84,6 +85,18 @@ if (-not [Uri]::TryCreate($PublicUrl, [UriKind]::Absolute, [ref]$publicUri) -or
     throw "PublicUrl deve ser um endereco HTTP valido, por exemplo http://192.168.0.10:5080."
 }
 
+if ([string]::IsNullOrWhiteSpace($DownloadCode) -and
+    (Test-Path -LiteralPath $settingsPath)) {
+    try {
+        $existingSettings = Get-Content -LiteralPath $settingsPath -Raw |
+            ConvertFrom-Json
+        $DownloadCode = $existingSettings.SENTINELA_DOWNLOAD_CODE
+    }
+    catch {
+        Write-Warning "A configuracao anterior nao pode ser lida; um novo codigo sera gerado."
+    }
+}
+
 if ([string]::IsNullOrWhiteSpace($DownloadCode)) {
     $DownloadCode = New-DownloadCode
 }
@@ -100,6 +113,7 @@ if ($otherServers.Count -gt 0) {
 }
 
 New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
+New-Item -ItemType Directory -Path $dataDirectory -Force | Out-Null
 Copy-Item -LiteralPath $sourceExecutable -Destination $targetExecutable -Force
 
 foreach ($directoryName in @("wwwroot", "package-content", "downloads")) {
@@ -121,6 +135,7 @@ $settings = [ordered]@{
     SENTINELA_DOWNLOAD_CODE = $DownloadCode
     SENTINELA_UPDATE_ROLLOUT_SECONDS = $UpdateRolloutSeconds.ToString()
     SENTINELA_AGENT_UPDATES_ENABLED = (-not $PauseAgentUpdates.IsPresent).ToString().ToLowerInvariant()
+    SENTINELA_DATA_DIRECTORY = $dataDirectory
 }
 
 $settings |
@@ -206,4 +221,5 @@ Write-Host "Painel na rede: $($publicUri.AbsoluteUri.TrimEnd('/'))/"
 Write-Host "Codigo temporario de download: $DownloadCode"
 Write-Host "Perfis do Firewall: $firewallProfiles"
 Write-Host "Arquivos e configuracao: $installDirectory"
+Write-Host "Cadastros persistentes: $dataDirectory"
 Write-Host "Logs do Servico: Visualizador de Eventos do Windows"

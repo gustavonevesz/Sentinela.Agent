@@ -34,6 +34,7 @@ builder.Services.AddWindowsService(options =>
 {
     options.ServiceName = "SentinelaMasterHealthServer";
 });
+builder.Services.AddSingleton<DeviceMetadataStore>();
 builder.Services.AddSingleton<DeviceRegistry>();
 builder.Services.AddSingleton<DownloadAccessService>();
 builder.Services.AddSingleton<AgentPackageService>();
@@ -95,6 +96,22 @@ app.MapPost("/api/inventory", (
 
 app.MapGet("/api/devices", (DeviceRegistry registry) =>
     Results.Ok(registry.GetAll()));
+
+app.MapPut("/api/devices/{machineName}/metadata", (
+    string machineName,
+    DeviceMetadataUpdateRequest request,
+    DeviceRegistry registry) =>
+{
+    var result = registry.UpdateMetadata(machineName, request);
+    return result.Status switch
+    {
+        MetadataUpdateStatus.Success => Results.Ok(result.Metadata),
+        MetadataUpdateStatus.Invalid => Results.BadRequest(new { error = result.Error }),
+        MetadataUpdateStatus.DuplicateAssetTag => Results.Conflict(new { error = result.Error }),
+        MetadataUpdateStatus.DeviceNotFound => Results.NotFound(new { error = result.Error }),
+        _ => Results.Problem("Nao foi possivel atualizar o cadastro do computador.")
+    };
+});
 
 app.MapGet("/api/agent-release", (AgentPackageService package) =>
     Results.Ok(new
