@@ -19,16 +19,7 @@ internal sealed class DeviceMetadataStore
 
     public DeviceMetadataStore(IConfiguration configuration)
     {
-        var dataDirectory = configuration["SENTINELA_DATA_DIRECTORY"];
-        if (string.IsNullOrWhiteSpace(dataDirectory))
-        {
-            dataDirectory = Path.Combine(
-                Environment.GetFolderPath(
-                    Environment.SpecialFolder.CommonApplicationData),
-                "Sentinela Master Health",
-                "Server");
-        }
-
+        var dataDirectory = ServerDataDirectory.Resolve(configuration);
         Directory.CreateDirectory(dataDirectory);
         _filePath = Path.Combine(dataDirectory, "device-metadata.json");
 

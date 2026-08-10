@@ -7,10 +7,14 @@ internal sealed class DeviceRegistry
         new(StringComparer.OrdinalIgnoreCase);
     private readonly object _lock = new();
     private readonly DeviceMetadataStore _metadataStore;
+    private readonly DeviceEventStore _eventStore;
 
-    public DeviceRegistry(DeviceMetadataStore metadataStore)
+    public DeviceRegistry(
+        DeviceMetadataStore metadataStore,
+        DeviceEventStore eventStore)
     {
         _metadataStore = metadataStore;
+        _eventStore = eventStore;
     }
 
     public void Receive(HeartbeatRequest heartbeat, DateTimeOffset receivedAt)
@@ -47,6 +51,35 @@ internal sealed class DeviceRegistry
                 $"[{receivedAt:HH:mm:ss}] {eventDescription} | " +
                 $"{heartbeat.MachineName} | IP: {heartbeat.Ipv4} | " +
                 $"Agent: {heartbeat.AgentVersion}");
+
+            if (isNew && !HasRecordedEvents(heartbeat.MachineName))
+            {
+                TryAddEvent(new DeviceEventEntry(
+                    heartbeat.MachineName,
+                    metadata.AssetTag,
+                    metadata.DisplayName,
+                    metadata.Department,
+                    metadata.Floor,
+                    DeviceEventTypes.Discovered,
+                    "Computador detectado pelo Sentinela.",
+                    receivedAt,
+                    heartbeat.Ipv4,
+                    heartbeat.AgentVersion));
+            }
+            else if (returnedOnline)
+            {
+                TryAddEvent(new DeviceEventEntry(
+                    heartbeat.MachineName,
+                    metadata.AssetTag,
+                    metadata.DisplayName,
+                    metadata.Department,
+                    metadata.Floor,
+                    DeviceEventTypes.Online,
+                    "Conexao com o computador restabelecida.",
+                    receivedAt,
+                    heartbeat.Ipv4,
+                    heartbeat.AgentVersion));
+            }
         }
     }
 
@@ -54,7 +87,8 @@ internal sealed class DeviceRegistry
     {
         lock (_lock)
         {
-            _devices.TryGetValue(inventory.MachineName, out var previous);
+            var isNew = !_devices.TryGetValue(inventory.MachineName, out var previous);
+            var returnedOnline = previous is { IsOnline: false };
             var metadata = _metadataStore.Get(inventory.MachineName);
 
             _devices[inventory.MachineName] = new DeviceState(
@@ -81,6 +115,35 @@ internal sealed class DeviceRegistry
                 $"[{receivedAt:HH:mm:ss}] INVENTÁRIO RECEBIDO | " +
                 $"{inventory.MachineName} | RAM: {inventory.TotalMemoryBytes} bytes | " +
                 $"Discos: {inventory.Disks.Count}");
+
+            if (isNew && !HasRecordedEvents(inventory.MachineName))
+            {
+                TryAddEvent(new DeviceEventEntry(
+                    inventory.MachineName,
+                    metadata.AssetTag,
+                    metadata.DisplayName,
+                    metadata.Department,
+                    metadata.Floor,
+                    DeviceEventTypes.Discovered,
+                    "Computador detectado pelo Sentinela.",
+                    receivedAt,
+                    inventory.Ipv4,
+                    inventory.AgentVersion));
+            }
+            else if (returnedOnline)
+            {
+                TryAddEvent(new DeviceEventEntry(
+                    inventory.MachineName,
+                    metadata.AssetTag,
+                    metadata.DisplayName,
+                    metadata.Department,
+                    metadata.Floor,
+                    DeviceEventTypes.Online,
+                    "Conexao com o computador restabelecida.",
+                    receivedAt,
+                    inventory.Ipv4,
+                    inventory.AgentVersion));
+            }
         }
     }
 
@@ -121,6 +184,18 @@ internal sealed class DeviceRegistry
                 Floor = result.Metadata.Floor
             };
 
+            TryAddEvent(new DeviceEventEntry(
+                machineName,
+                result.Metadata.AssetTag,
+                result.Metadata.DisplayName,
+                result.Metadata.Department,
+                result.Metadata.Floor,
+                DeviceEventTypes.MetadataUpdated,
+                "Cadastro administrativo atualizado.",
+                DateTimeOffset.Now,
+                device.Ipv4,
+                device.AgentVersion));
+
             return result;
         }
     }
@@ -140,7 +215,48 @@ internal sealed class DeviceRegistry
                 Console.WriteLine(
                     $"[{now:HH:mm:ss}] OFFLINE | {machineName} | " +
                     $"Último contato: {device.LastReceivedAt:HH:mm:ss}");
+
+                TryAddEvent(new DeviceEventEntry(
+                    machineName,
+                    device.AssetTag,
+                    device.DisplayName,
+                    device.Department,
+                    device.Floor,
+                    DeviceEventTypes.Offline,
+                    "Conexao com o computador perdida.",
+                    now,
+                    device.Ipv4,
+                    device.AgentVersion));
             }
+        }
+    }
+
+    private void TryAddEvent(DeviceEventEntry entry)
+    {
+        try
+        {
+            _eventStore.Add(entry);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(
+                $"[{DateTimeOffset.Now:HH:mm:ss}] " +
+                $"Falha ao gravar historico: {exception.Message}");
+        }
+    }
+
+    private bool HasRecordedEvents(string machineName)
+    {
+        try
+        {
+            return _eventStore.HasAnyForDevice(machineName);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(
+                $"[{DateTimeOffset.Now:HH:mm:ss}] " +
+                $"Falha ao consultar historico: {exception.Message}");
+            return true;
         }
     }
 }
