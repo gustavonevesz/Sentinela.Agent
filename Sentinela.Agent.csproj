@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <Compile Remove="Sentinela.Server\**\*.cs" />
+    <Compile Remove="Sentinela.Technician\**\*.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -9,6 +9,7 @@ mantêm nomes curtos e estáveis para facilitar desenvolvimento, instalação e 
 
 - `Sentinela.Agent`: programa instalado nos computadores monitorados; coleta informações locais e envia um heartbeat HTTP a cada 5 segundos.
 - `Sentinela.Server`: servidor central; recebe os heartbeats, lista os dispositivos conhecidos e identifica perda de comunicação após 15 segundos.
+- `Sentinela.Technician`: aplicativo de bandeja dos computadores da equipe de TI; exibe incidentes sobre as outras janelas.
 
 No Windows, o serviço do Agent é apresentado como `Sentinela Master Health Agent`.
 O servidor também pode ser instalado como o Serviço do Windows
@@ -92,6 +93,15 @@ Quando um computador deixa de enviar heartbeats, o servidor abre um incidente
 persistente e o painel mantém um alerta vermelho visível. O incidente não possui
 fechamento manual: ele é resolvido automaticamente quando o Agent volta a se
 comunicar. Isso evita esconder uma falha que ainda não foi realmente corrigida.
+
+O `Sentinela.Technician` consulta esses incidentes sem abrir o navegador. Ele roda
+sem terminal, inicia junto com a sessão do Windows e mostra uma janela pequena no
+canto inferior direito. A janela não rouba o foco e desaparece somente quando os
+incidentes são resolvidos. Se o próprio servidor ficar indisponível, o aplicativo
+também mantém um aviso local para a equipe de TI.
+
+O alerta não possui botão de fechar e o ícone de bandeja não oferece encerramento
+manual. Instalação, atualização e remoção são operações administrativas.
 
 ## Estado do projeto
 
