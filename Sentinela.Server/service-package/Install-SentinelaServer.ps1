@@ -116,6 +116,14 @@ New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
 New-Item -ItemType Directory -Path $dataDirectory -Force | Out-Null
 Copy-Item -LiteralPath $sourceExecutable -Destination $targetExecutable -Force
 
+Get-ChildItem -LiteralPath $PSScriptRoot -File -Filter "*.dll" |
+    ForEach-Object {
+        Copy-Item `
+            -LiteralPath $_.FullName `
+            -Destination (Join-Path $installDirectory $_.Name) `
+            -Force
+    }
+
 foreach ($directoryName in @("wwwroot", "package-content", "downloads")) {
     $sourceDirectory = Join-Path $PSScriptRoot $directoryName
     if (-not (Test-Path -LiteralPath $sourceDirectory -PathType Container)) {

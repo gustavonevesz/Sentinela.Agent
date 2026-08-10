@@ -35,6 +35,7 @@ builder.Services.AddWindowsService(options =>
     options.ServiceName = "SentinelaMasterHealthServer";
 });
 builder.Services.AddSingleton<DeviceMetadataStore>();
+builder.Services.AddSingleton<DeviceEventStore>();
 builder.Services.AddSingleton<DeviceRegistry>();
 builder.Services.AddSingleton<DownloadAccessService>();
 builder.Services.AddSingleton<AgentPackageService>();
@@ -96,6 +97,9 @@ app.MapPost("/api/inventory", (
 
 app.MapGet("/api/devices", (DeviceRegistry registry) =>
     Results.Ok(registry.GetAll()));
+
+app.MapGet("/api/events", (int? limit, DeviceEventStore eventStore) =>
+    Results.Ok(eventStore.GetRecent(limit ?? 50)));
 
 app.MapPut("/api/devices/{machineName}/metadata", (
     string machineName,

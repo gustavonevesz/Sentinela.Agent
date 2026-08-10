@@ -1,4 +1,5 @@
 const deviceList = document.querySelector("#device-list");
+const eventList = document.querySelector("#event-list");
 const totalCount = document.querySelector("#total-count");
 const onlineCount = document.querySelector("#online-count");
 const offlineCount = document.querySelector("#offline-count");
@@ -21,6 +22,7 @@ const metadataError = document.querySelector("#metadata-error");
 
 let devices = [];
 let latestVersion = null;
+let deviceEvents = [];
 let editingMachineName = null;
 
 function escapeHtml(value) {
@@ -168,6 +170,38 @@ function renderFilteredDevices() {
     : '<div class="empty">Nenhum computador corresponde aos filtros.</div>';
 }
 
+const eventLabels = {
+  discovered: "Novo computador",
+  offline: "Offline",
+  online: "Online novamente",
+  "metadata-updated": "Cadastro alterado"
+};
+
+function renderEvents() {
+  eventList.innerHTML = deviceEvents.length
+    ? deviceEvents.map(item => {
+      const title = item.assetTag || item.displayName || item.machineName;
+      const location = [item.department, item.floor].filter(Boolean).join(" · ");
+
+      return `
+        <article class="event-item event-${escapeHtml(item.eventType)}">
+          <span class="event-marker"></span>
+          <div class="event-main">
+            <div class="event-title">
+              <strong>${escapeHtml(eventLabels[item.eventType] ?? "Evento")}</strong>
+              <span>${escapeHtml(title)}</span>
+            </div>
+            <p>${escapeHtml(item.description)}</p>
+            <small>${escapeHtml(item.machineName)}${location ? ` · ${escapeHtml(location)}` : ""}</small>
+          </div>
+          <time datetime="${escapeHtml(item.occurredAt)}">
+            ${new Date(item.occurredAt).toLocaleString("pt-BR")}
+          </time>
+        </article>`;
+    }).join("")
+    : '<div class="empty">Nenhum evento importante registrado.</div>';
+}
+
 function openMetadataDialog(machineName) {
   const device = devices.find(item => item.machineName === machineName);
   if (!device) return;
@@ -218,16 +252,18 @@ async function saveMetadata(event) {
 
 async function refreshDevices() {
   try {
-    const [devicesResponse, releaseResponse] = await Promise.all([
+    const [devicesResponse, releaseResponse, eventsResponse] = await Promise.all([
       fetch("/api/devices", { cache: "no-store" }),
-      fetch("/api/agent-release", { cache: "no-store" })
+      fetch("/api/agent-release", { cache: "no-store" }),
+      fetch("/api/events?limit=25", { cache: "no-store" })
     ]);
-    if (!devicesResponse.ok || !releaseResponse.ok) {
+    if (!devicesResponse.ok || !releaseResponse.ok || !eventsResponse.ok) {
       throw new Error("Falha ao consultar o servidor.");
     }
 
     devices = await devicesResponse.json();
     const release = await releaseResponse.json();
+    deviceEvents = await eventsResponse.json();
     latestVersion = release.version;
     const online = devices.filter(device => device.isOnline).length;
     const outdated = devices.filter(isOutdated).length;
@@ -245,9 +281,11 @@ async function refreshDevices() {
       devices.map(device => device.floor),
       "Todos os andares");
     renderFilteredDevices();
+    renderEvents();
     lastUpdate.textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR")}`;
   } catch (error) {
     deviceList.innerHTML = '<div class="empty">Não foi possível consultar o servidor.</div>';
+    eventList.innerHTML = '<div class="empty">Não foi possível consultar o histórico.</div>';
     lastUpdate.textContent = "Servidor indisponível";
   }
 }

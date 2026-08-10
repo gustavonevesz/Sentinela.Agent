@@ -83,6 +83,14 @@ O Patrimônio é tratado como texto, preserva zeros à esquerda e deve ser únic
 O painel permite editar esses campos e combinar busca com filtros de estado,
 setor e andar sem reinstalar o Agent.
 
+O histórico de descoberta, perda de conexão, retorno e alteração cadastral
+é armazenado em SQLite no arquivo
+`C:\ProgramData\Sentinela Master Health\Server\sentinela-history.db`. Heartbeats
+normais não geram eventos, evitando crescimento desnecessário do banco.
+
 ## Estado do projeto
 
-Esta versão é um protótipo funcional. O estado do servidor ainda é mantido somente em memória e a comunicação HTTP ainda não possui autenticação ou HTTPS. Não deve ser exposta diretamente à internet.
+Esta versão é um protótipo funcional. O histórico de eventos e os cadastros são
+persistidos localmente, mas o estado atual dos computadores é reconstruído em
+memória conforme os Agents voltam a enviar heartbeats. A comunicação HTTP ainda
+não possui autenticação ou HTTPS e não deve ser exposta diretamente à internet.
