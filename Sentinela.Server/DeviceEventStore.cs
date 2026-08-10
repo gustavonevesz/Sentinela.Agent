@@ -17,7 +17,8 @@ internal sealed class DeviceEventStore
         {
             DataSource = databasePath,
             Mode = SqliteOpenMode.ReadWriteCreate,
-            Cache = SqliteCacheMode.Shared
+            Cache = SqliteCacheMode.Shared,
+            DefaultTimeout = 5
         }.ToString();
 
         Initialize();

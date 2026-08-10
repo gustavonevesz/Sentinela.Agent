@@ -78,6 +78,75 @@ main {
   font-size: 13px;
 }
 
+[hidden] { display: none !important; }
+.incident-panel {
+  margin-bottom: 20px;
+  padding: 20px;
+  border: 1px solid #713137;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #251519, #171217);
+}
+.incident-panel-heading { display: flex; align-items: center; justify-content: space-between; }
+.incident-panel-heading strong {
+  min-width: 38px;
+  padding: 7px 10px;
+  border-radius: 20px;
+  background: #e94f58;
+  color: #fff;
+  font-size: 18px;
+  text-align: center;
+}
+.incident-explanation { margin: 8px 0 16px; color: #a98b90; font-size: 12px; }
+.incident-list { display: grid; gap: 9px; }
+.incident-card {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #5b292f;
+  border-radius: 10px;
+  background: #1c1215;
+}
+.incident-pulse {
+  width: 9px;
+  height: 9px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #ff626b;
+  box-shadow: 0 0 14px #d43b45;
+}
+.incident-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.incident-card-heading strong { color: #ff7d84; font-size: 13px; }
+.incident-card-heading span { color: #b85d64; font-size: 9px; font-weight: 800; letter-spacing: .06em; }
+.incident-identity { margin-top: 5px; color: #f1e7e9; font-size: 15px; font-weight: 800; }
+.incident-card p { margin-top: 2px; color: #a98b90; font-size: 11px; }
+.incident-card time { display: block; margin-top: 7px; color: #d49196; font-size: 11px; }
+.incident-toast-stack {
+  position: fixed;
+  z-index: 20;
+  right: 18px;
+  bottom: 18px;
+  display: grid;
+  width: min(360px, calc(100vw - 36px));
+  gap: 9px;
+  pointer-events: none;
+}
+.incident-toast-stack:empty { display: none; }
+.incident-card.compact {
+  background: rgba(28, 18, 21, .97);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, .5);
+  backdrop-filter: blur(8px);
+}
+.remaining-incidents {
+  padding: 9px 12px;
+  border: 1px solid #5b292f;
+  border-radius: 9px;
+  background: #1c1215;
+  color: #d49196;
+  font-size: 11px;
+  text-align: center;
+}
+
 .summary {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
