@@ -30,12 +30,35 @@ if (-not [Uri]::TryCreate($ServerUrl, [UriKind]::Absolute, [ref]$serverUri) -or
     throw "ServerUrl deve ser um endereco HTTP ou HTTPS valido."
 }
 
-Get-Process -Name "Sentinela.Technician" -ErrorAction SilentlyContinue |
-    Stop-Process -Force
+$runningProcesses = Get-Process -Name "Sentinela.Technician" -ErrorAction SilentlyContinue
+if ($null -ne $runningProcesses) {
+    $runningProcesses | Stop-Process -Force
+    $runningProcesses | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 500
+}
 
 New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
 New-Item -ItemType Directory -Path $startMenuDirectory -Force | Out-Null
-Copy-Item -LiteralPath $sourceExecutable -Destination $targetExecutable -Force
+
+$copySucceeded = $false
+for ($attempt = 1; $attempt -le 10; $attempt++) {
+    try {
+        Copy-Item -LiteralPath $sourceExecutable -Destination $targetExecutable -Force
+        $copySucceeded = $true
+        break
+    }
+    catch [System.IO.IOException] {
+        if ($attempt -eq 10) {
+            throw
+        }
+
+        Start-Sleep -Milliseconds 500
+    }
+}
+
+if (-not $copySucceeded) {
+    throw "Nao foi possivel atualizar o executavel do Sentinela Tecnico."
+}
 
 $settings = [ordered]@{
     ServerUrl = $serverUri.AbsoluteUri.TrimEnd('/')
