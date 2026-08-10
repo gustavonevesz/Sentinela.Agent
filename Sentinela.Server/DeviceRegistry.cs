@@ -8,13 +8,16 @@ internal sealed class DeviceRegistry
     private readonly object _lock = new();
     private readonly DeviceMetadataStore _metadataStore;
     private readonly DeviceEventStore _eventStore;
+    private readonly DeviceIncidentStore _incidentStore;
 
     public DeviceRegistry(
         DeviceMetadataStore metadataStore,
-        DeviceEventStore eventStore)
+        DeviceEventStore eventStore,
+        DeviceIncidentStore incidentStore)
     {
         _metadataStore = metadataStore;
         _eventStore = eventStore;
+        _incidentStore = incidentStore;
     }
 
     public void Receive(HeartbeatRequest heartbeat, DateTimeOffset receivedAt)
@@ -24,6 +27,17 @@ internal sealed class DeviceRegistry
             var isNew = !_devices.TryGetValue(heartbeat.MachineName, out var previous);
             var returnedOnline = previous is { IsOnline: false };
             var metadata = _metadataStore.Get(heartbeat.MachineName);
+            var incidentDevice = new IncidentDeviceSnapshot(
+                heartbeat.MachineName,
+                metadata.AssetTag,
+                metadata.DisplayName,
+                metadata.Department,
+                metadata.Floor,
+                heartbeat.Ipv4,
+                heartbeat.AgentVersion);
+            var resolvedIncident = TryResolveOfflineIncident(
+                incidentDevice,
+                receivedAt);
 
             _devices[heartbeat.MachineName] = new DeviceState(
                 heartbeat.MachineName,
@@ -43,7 +57,7 @@ internal sealed class DeviceRegistry
 
             var eventDescription = isNew
                 ? "NOVO AGENT"
-                : returnedOnline
+                : returnedOnline || resolvedIncident
                     ? "ONLINE NOVAMENTE"
                     : "Heartbeat recebido";
 
@@ -66,7 +80,7 @@ internal sealed class DeviceRegistry
                     heartbeat.Ipv4,
                     heartbeat.AgentVersion));
             }
-            else if (returnedOnline)
+            else if (returnedOnline || resolvedIncident)
             {
                 TryAddEvent(new DeviceEventEntry(
                     heartbeat.MachineName,
@@ -90,6 +104,17 @@ internal sealed class DeviceRegistry
             var isNew = !_devices.TryGetValue(inventory.MachineName, out var previous);
             var returnedOnline = previous is { IsOnline: false };
             var metadata = _metadataStore.Get(inventory.MachineName);
+            var incidentDevice = new IncidentDeviceSnapshot(
+                inventory.MachineName,
+                metadata.AssetTag,
+                metadata.DisplayName,
+                metadata.Department,
+                metadata.Floor,
+                inventory.Ipv4,
+                inventory.AgentVersion);
+            var resolvedIncident = TryResolveOfflineIncident(
+                incidentDevice,
+                receivedAt);
 
             _devices[inventory.MachineName] = new DeviceState(
                 inventory.MachineName,
@@ -130,7 +155,7 @@ internal sealed class DeviceRegistry
                     inventory.Ipv4,
                     inventory.AgentVersion));
             }
-            else if (returnedOnline)
+            else if (returnedOnline || resolvedIncident)
             {
                 TryAddEvent(new DeviceEventEntry(
                     inventory.MachineName,
@@ -176,13 +201,16 @@ internal sealed class DeviceRegistry
                 return result;
             }
 
-            _devices[machineName] = device with
+            var updatedDevice = device with
             {
                 AssetTag = result.Metadata.AssetTag,
                 DisplayName = result.Metadata.DisplayName,
                 Department = result.Metadata.Department,
                 Floor = result.Metadata.Floor
             };
+            _devices[machineName] = updatedDevice;
+
+            TryUpdateActiveIncident(ToIncidentSnapshot(updatedDevice));
 
             TryAddEvent(new DeviceEventEntry(
                 machineName,
@@ -215,6 +243,11 @@ internal sealed class DeviceRegistry
                 Console.WriteLine(
                     $"[{now:HH:mm:ss}] OFFLINE | {machineName} | " +
                     $"Último contato: {device.LastReceivedAt:HH:mm:ss}");
+
+                if (!TryOpenOfflineIncident(ToIncidentSnapshot(device), now))
+                {
+                    continue;
+                }
 
                 TryAddEvent(new DeviceEventEntry(
                     machineName,
@@ -259,6 +292,64 @@ internal sealed class DeviceRegistry
             return true;
         }
     }
+
+    private bool TryOpenOfflineIncident(
+        IncidentDeviceSnapshot device,
+        DateTimeOffset openedAt)
+    {
+        try
+        {
+            return _incidentStore.OpenOffline(device, openedAt);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(
+                $"[{DateTimeOffset.Now:HH:mm:ss}] " +
+                $"Falha ao abrir incidente: {exception.Message}");
+            return true;
+        }
+    }
+
+    private bool TryResolveOfflineIncident(
+        IncidentDeviceSnapshot device,
+        DateTimeOffset resolvedAt)
+    {
+        try
+        {
+            return _incidentStore.ResolveOffline(device, resolvedAt);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(
+                $"[{DateTimeOffset.Now:HH:mm:ss}] " +
+                $"Falha ao resolver incidente: {exception.Message}");
+            return false;
+        }
+    }
+
+    private void TryUpdateActiveIncident(IncidentDeviceSnapshot device)
+    {
+        try
+        {
+            _incidentStore.UpdateActiveMetadata(device);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(
+                $"[{DateTimeOffset.Now:HH:mm:ss}] " +
+                $"Falha ao atualizar incidente: {exception.Message}");
+        }
+    }
+
+    private static IncidentDeviceSnapshot ToIncidentSnapshot(DeviceState device) =>
+        new(
+            device.MachineName,
+            device.AssetTag,
+            device.DisplayName,
+            device.Department,
+            device.Floor,
+            device.Ipv4,
+            device.AgentVersion);
 }
 
 internal sealed record DeviceState(

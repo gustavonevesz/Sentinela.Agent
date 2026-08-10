@@ -1,5 +1,9 @@
 const deviceList = document.querySelector("#device-list");
 const eventList = document.querySelector("#event-list");
+const incidentPanel = document.querySelector("#incident-panel");
+const incidentList = document.querySelector("#incident-list");
+const incidentCount = document.querySelector("#incident-count");
+const incidentToastStack = document.querySelector("#incident-toast-stack");
 const totalCount = document.querySelector("#total-count");
 const onlineCount = document.querySelector("#online-count");
 const offlineCount = document.querySelector("#offline-count");
@@ -23,6 +27,7 @@ const metadataError = document.querySelector("#metadata-error");
 let devices = [];
 let latestVersion = null;
 let deviceEvents = [];
+let activeIncidents = [];
 let editingMachineName = null;
 
 function escapeHtml(value) {
@@ -202,6 +207,45 @@ function renderEvents() {
     : '<div class="empty">Nenhum evento importante registrado.</div>';
 }
 
+function incidentIdentity(incident) {
+  return incident.assetTag || incident.displayName || incident.machineName;
+}
+
+function renderIncidentCard(incident, compact = false) {
+  const location = [incident.department, incident.floor].filter(Boolean).join(" · ");
+  const identity = incidentIdentity(incident);
+
+  return `
+    <article class="incident-card ${compact ? "compact" : ""}">
+      <span class="incident-pulse"></span>
+      <div>
+        <div class="incident-card-heading">
+          <strong>Sem comunicação</strong>
+          <span>AGUARDANDO RETORNO</span>
+        </div>
+        <div class="incident-identity">${escapeHtml(identity)}</div>
+        <p>${escapeHtml(incident.machineName)}${location ? ` · ${escapeHtml(location)}` : ""}</p>
+        <time datetime="${escapeHtml(incident.openedAt)}">
+          Offline desde ${new Date(incident.openedAt).toLocaleString("pt-BR")}
+        </time>
+      </div>
+    </article>`;
+}
+
+function renderIncidents() {
+  incidentPanel.hidden = activeIncidents.length === 0;
+  incidentCount.textContent = activeIncidents.length;
+  incidentList.innerHTML = activeIncidents.map(item => renderIncidentCard(item)).join("");
+
+  const visibleToasts = activeIncidents.slice(0, 3);
+  const remaining = activeIncidents.length - visibleToasts.length;
+  incidentToastStack.innerHTML = visibleToasts
+    .map(item => renderIncidentCard(item, true))
+    .join("") + (remaining > 0
+      ? `<div class="remaining-incidents">+${remaining} outros incidentes no painel</div>`
+      : "");
+}
+
 function openMetadataDialog(machineName) {
   const device = devices.find(item => item.machineName === machineName);
   if (!device) return;
@@ -252,25 +296,32 @@ async function saveMetadata(event) {
 
 async function refreshDevices() {
   try {
-    const [devicesResponse, releaseResponse, eventsResponse] = await Promise.all([
+    const [devicesResponse, releaseResponse, eventsResponse, incidentsResponse] = await Promise.all([
       fetch("/api/devices", { cache: "no-store" }),
       fetch("/api/agent-release", { cache: "no-store" }),
-      fetch("/api/events?limit=25", { cache: "no-store" })
+      fetch("/api/events?limit=25", { cache: "no-store" }),
+      fetch("/api/incidents?limit=500", { cache: "no-store" })
     ]);
-    if (!devicesResponse.ok || !releaseResponse.ok || !eventsResponse.ok) {
+    if (!devicesResponse.ok || !releaseResponse.ok ||
+        !eventsResponse.ok || !incidentsResponse.ok) {
       throw new Error("Falha ao consultar o servidor.");
     }
 
     devices = await devicesResponse.json();
     const release = await releaseResponse.json();
     deviceEvents = await eventsResponse.json();
+    activeIncidents = await incidentsResponse.json();
     latestVersion = release.version;
     const online = devices.filter(device => device.isOnline).length;
     const outdated = devices.filter(isOutdated).length;
+    const knownMachines = new Set([
+      ...devices.map(device => normalize(device.machineName)),
+      ...activeIncidents.map(incident => normalize(incident.machineName))
+    ]);
 
-    totalCount.textContent = devices.length;
+    totalCount.textContent = knownMachines.size;
     onlineCount.textContent = online;
-    offlineCount.textContent = devices.length - online;
+    offlineCount.textContent = activeIncidents.length;
     updateCount.textContent = outdated;
     updateSelectOptions(
       departmentFilter,
@@ -282,10 +333,12 @@ async function refreshDevices() {
       "Todos os andares");
     renderFilteredDevices();
     renderEvents();
+    renderIncidents();
     lastUpdate.textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR")}`;
   } catch (error) {
     deviceList.innerHTML = '<div class="empty">Não foi possível consultar o servidor.</div>';
     eventList.innerHTML = '<div class="empty">Não foi possível consultar o histórico.</div>';
+    incidentToastStack.innerHTML = "";
     lastUpdate.textContent = "Servidor indisponível";
   }
 }

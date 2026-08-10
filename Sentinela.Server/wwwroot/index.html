@@ -23,6 +23,20 @@
       Protótipo local sem autenticação. Não utilizar em produção.
     </aside>
 
+    <section id="incident-panel" class="incident-panel" hidden>
+      <div class="incident-panel-heading">
+        <div>
+          <p class="eyebrow">ATENÇÃO DA EQUIPE DE TI</p>
+          <h2>Incidentes ativos</h2>
+        </div>
+        <strong id="incident-count">0</strong>
+      </div>
+      <p class="incident-explanation">
+        Estes alertas desaparecem automaticamente quando o Agent volta a se comunicar.
+      </p>
+      <div id="incident-list" class="incident-list"></div>
+    </section>
+
     <section class="summary" aria-label="Resumo dos computadores">
       <article><strong id="total-count">0</strong><span>Total</span></article>
       <article><strong id="online-count">0</strong><span>Online</span></article>
@@ -79,6 +93,8 @@
 
     <section id="event-list" class="event-list" aria-live="polite"></section>
   </main>
+
+  <aside id="incident-toast-stack" class="incident-toast-stack" aria-live="assertive"></aside>
 
   <dialog id="metadata-dialog">
     <form id="metadata-form" method="dialog">

@@ -88,6 +88,11 @@ O histórico de descoberta, perda de conexão, retorno e alteração cadastral
 `C:\ProgramData\Sentinela Master Health\Server\sentinela-history.db`. Heartbeats
 normais não geram eventos, evitando crescimento desnecessário do banco.
 
+Quando um computador deixa de enviar heartbeats, o servidor abre um incidente
+persistente e o painel mantém um alerta vermelho visível. O incidente não possui
+fechamento manual: ele é resolvido automaticamente quando o Agent volta a se
+comunicar. Isso evita esconder uma falha que ainda não foi realmente corrigida.
+
 ## Estado do projeto
 
 Esta versão é um protótipo funcional. O histórico de eventos e os cadastros são

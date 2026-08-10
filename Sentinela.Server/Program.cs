@@ -36,6 +36,7 @@ builder.Services.AddWindowsService(options =>
 });
 builder.Services.AddSingleton<DeviceMetadataStore>();
 builder.Services.AddSingleton<DeviceEventStore>();
+builder.Services.AddSingleton<DeviceIncidentStore>();
 builder.Services.AddSingleton<DeviceRegistry>();
 builder.Services.AddSingleton<DownloadAccessService>();
 builder.Services.AddSingleton<AgentPackageService>();
@@ -100,6 +101,14 @@ app.MapGet("/api/devices", (DeviceRegistry registry) =>
 
 app.MapGet("/api/events", (int? limit, DeviceEventStore eventStore) =>
     Results.Ok(eventStore.GetRecent(limit ?? 50)));
+
+app.MapGet("/api/incidents", (
+    int? limit,
+    bool? includeResolved,
+    DeviceIncidentStore incidentStore) =>
+    Results.Ok(incidentStore.GetRecent(
+        limit ?? 50,
+        includeResolved ?? false)));
 
 app.MapPut("/api/devices/{machineName}/metadata", (
     string machineName,
