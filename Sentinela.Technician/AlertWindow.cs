@@ -5,9 +5,7 @@ namespace Sentinela.Technician;
 internal sealed class AlertWindow : Form
 {
     private const int MaximumVisibleIncidents = 4;
-    private const int WindowWidth = 390;
-    private readonly Font _eyebrowFont = new("Segoe UI", 8, FontStyle.Bold);
-    private readonly Font _titleFont = new("Segoe UI", 13, FontStyle.Bold);
+    private const int WindowWidth = 370;
     private readonly Font _identityFont = new("Segoe UI", 10, FontStyle.Bold);
     private readonly Font _detailFont = new("Segoe UI", 8);
     private readonly Font _statusFont = new("Segoe UI", 7, FontStyle.Bold);
@@ -55,12 +53,7 @@ internal sealed class AlertWindow : Form
         }
 
         _items = incidents.Select(incident => new AlertDisplayItem(
-            incident.AssetTag.Length > 0
-                ? incident.AssetTag
-                : incident.DisplayName.Length > 0
-                    ? incident.DisplayName
-                    : incident.MachineName,
-            incident.MachineName,
+            BuildIdentity(incident),
             new[] { incident.Department, incident.Floor }
                 .Where(value => !string.IsNullOrWhiteSpace(value))
                 .DefaultIfEmpty("Local não informado")
@@ -81,9 +74,8 @@ internal sealed class AlertWindow : Form
         _items =
         [
             new AlertDisplayItem(
-                "Servidor Sentinela indisponível",
-                serverUrl.Authority,
-                "A equipe de TI está sem receber novos alertas.",
+                "Monitoramento interrompido",
+                $"{serverUrl.Authority} · Sem receber novos alertas",
                 "Nova tentativa automática em instantes",
                 IsServerUnavailable: true)
         ];
@@ -133,25 +125,10 @@ internal sealed class AlertWindow : Form
         using var borderPen = new Pen(Color.FromArgb(113, 49, 55));
         graphics.DrawRectangle(borderPen, 0, 0, Width - 1, Height - 1);
 
-        DrawText(
-            graphics,
-            "SENTINELA TÉCNICO",
-            _eyebrowFont,
-            Color.FromArgb(191, 119, 126),
-            new Rectangle(18, 14, 230, 18));
-        DrawText(
-            graphics,
-            _items.Any(item => item.IsServerUnavailable)
-                ? "Monitoramento interrompido"
-                : $"{_items.Count} incidente(s) ativo(s)",
-            _titleFont,
-            Color.FromArgb(247, 231, 233),
-            new Rectangle(18, 32, 350, 28));
-
         var visibleItems = _items.Take(MaximumVisibleIncidents).ToArray();
         for (var index = 0; index < visibleItems.Length; index++)
         {
-            DrawIncident(graphics, visibleItems[index], 66 + (index * 92));
+            DrawIncident(graphics, visibleItems[index], 10 + (index * 98));
         }
 
         var remaining = _items.Count - visibleItems.Length;
@@ -175,47 +152,47 @@ internal sealed class AlertWindow : Form
         var accentColor = item.IsServerUnavailable
             ? Color.FromArgb(232, 200, 106)
             : Color.FromArgb(255, 98, 107);
-        var card = new Rectangle(14, top, Width - 28, 82);
+        var card = new Rectangle(10, top, Width - 20, 88);
         using var cardBrush = new SolidBrush(Color.FromArgb(38, 21, 25));
         using var cardBorder = new Pen(Color.FromArgb(91, 41, 47));
         graphics.FillRectangle(cardBrush, card);
         graphics.DrawRectangle(cardBorder, card);
         using var pulseBrush = new SolidBrush(accentColor);
-        graphics.FillEllipse(pulseBrush, 27, top + 14, 9, 9);
+        graphics.FillEllipse(pulseBrush, 22, top + 14, 9, 9);
 
         DrawText(
             graphics,
-            item.IsServerUnavailable ? "SERVIDOR" : "SEM COMUNICAÇÃO",
+            item.IsServerUnavailable ? "SERVIDOR INDISPONÍVEL" : "SEM COMUNICAÇÃO",
             _statusFont,
             accentColor,
-            new Rectangle(45, top + 10, 155, 16));
+            new Rectangle(39, top + 10, 160, 16));
         DrawText(
             graphics,
-            "AGUARDANDO RETORNO",
+            item.IsServerUnavailable ? "RECONECTANDO" : "AGUARDANDO RETORNO",
             _statusFont,
             accentColor,
-            new Rectangle(205, top + 10, 140, 16),
+            new Rectangle(202, top + 10, 138, 16),
             TextFormatFlags.Right);
         DrawText(
             graphics,
             item.Identity,
             _identityFont,
             Color.FromArgb(241, 231, 233),
-            new Rectangle(45, top + 27, 300, 20),
+            new Rectangle(39, top + 29, 300, 20),
             TextFormatFlags.EndEllipsis);
         DrawText(
             graphics,
-            $"{item.MachineName} · {item.Location}",
+            item.Location,
             _detailFont,
             Color.FromArgb(169, 139, 144),
-            new Rectangle(45, top + 47, 300, 16),
+            new Rectangle(39, top + 51, 300, 16),
             TextFormatFlags.EndEllipsis);
         DrawText(
             graphics,
             item.Status,
             _detailFont,
             Color.FromArgb(212, 145, 150),
-            new Rectangle(45, top + 63, 300, 15),
+            new Rectangle(39, top + 69, 300, 15),
             TextFormatFlags.EndEllipsis);
     }
 
@@ -223,7 +200,7 @@ internal sealed class AlertWindow : Form
     {
         var visibleCount = Math.Min(_items.Count, MaximumVisibleIncidents);
         var remainingHeight = _items.Count > visibleCount ? 32 : 10;
-        Height = 66 + (visibleCount * 92) + remainingHeight;
+        Height = 10 + (visibleCount * 98) + remainingHeight;
 
         var workingArea = Screen.PrimaryScreen?.WorkingArea
             ?? SystemInformation.WorkingArea;
@@ -249,12 +226,21 @@ internal sealed class AlertWindow : Form
             flags | TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter);
     }
 
+    private static string BuildIdentity(DeviceIncidentDto incident)
+    {
+        var assetTag = string.IsNullOrWhiteSpace(incident.AssetTag)
+            ? "Patrimônio não informado"
+            : incident.AssetTag;
+        var displayName = string.IsNullOrWhiteSpace(incident.DisplayName)
+            ? "Nome não informado"
+            : incident.DisplayName;
+        return $"{assetTag} · {displayName}";
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
-            _eyebrowFont.Dispose();
-            _titleFont.Dispose();
             _identityFont.Dispose();
             _detailFont.Dispose();
             _statusFont.Dispose();
@@ -266,7 +252,6 @@ internal sealed class AlertWindow : Form
 
 internal sealed record AlertDisplayItem(
     string Identity,
-    string MachineName,
     string Location,
     string Status,
     bool IsServerUnavailable);
